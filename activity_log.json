@@ -25,5 +25,23 @@
     "estimated_minutes": 60,
     "actual_minutes": 50,
     "score": 85
+  },
+  {
+    "activity_type": "Learning",
+    "skill": "A/B Testing & Experimentation",
+    "title": "completed A/B Testing & Experimentation",
+    "status": "Completed",
+    "estimated_minutes": 60,
+    "actual_minutes": 60,
+    "score": null
+  },
+  {
+    "activity_type": "Learning",
+    "skill": "A/B Testing & Experimentation",
+    "title": "completed A/B Testing & Experimentation",
+    "status": "Completed",
+    "estimated_minutes": 60,
+    "actual_minutes": 60,
+    "score": 80
   }
 ]

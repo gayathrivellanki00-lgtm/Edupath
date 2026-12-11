@@ -1,19 +1,704 @@
 {
   "status": "success",
   "profile": {
-    "career_goal": "product manager internship",
-    "target_role": "product manager",
-    "current_skills": "python,sql,communication,figma",
+    "career_goal": "bussiness analyst",
+    "target_role": "bussiness analyst internship",
+    "current_skills": "sql, excel(basic), jira, figma",
     "experience": "student with academic projects\n",
     "hours_per_week": 10,
     "learning_preference": "Practical learning"
   },
-  "document_analysis": {},
-  "skill_gaps": {},
-  "learning_objectives": {},
-  "recommended_resources": {},
-  "weekly_plan": {},
-  "practice_projects": {},
+  "documents": [
+    {
+      "name": "Gayathri_Vellanki_Business_Analyst_Resume.pdf",
+      "type": "Resume"
+    }
+  ],
+  "document_analysis": {
+    "skills": [
+      "SQL",
+      "MySQL",
+      "Microsoft Excel",
+      "Business Problem Identification",
+      "Requirement Understanding",
+      "Requirement Documentation",
+      "Feature Prioritization",
+      "Analytical Thinking",
+      "Critical Thinking",
+      "Process and Workflow Understanding",
+      "Generative AI",
+      "Python",
+      "Data Analysis",
+      "Problem-Solving"
+    ],
+    "tools": [
+      "Jira",
+      "Streamlit",
+      "Microsoft Excel",
+      "Google Gemini API",
+      "MySQL"
+    ],
+    "projects": [
+      "{'name': 'EduPath – AI-Powered Personalized Learning Platform', 'type': 'Academic / Hackathon Project', 'details': 'Developed a personalized learning platform to analyze student skills and career goals, implement skill gap analysis, integrate resource recommendations, design weekly learning plans, and provide an AI-powered learning assistant.', 'technologies': ['Python', 'Streamlit', 'Google Gemini API']}",
+      "{'name': 'SQL – Product Analytics', 'type': 'Planned Project', 'details': 'Planned analytical project to analyze customer and product usage data, identify user activity trends, and answer business questions using SQL queries.', 'technologies': ['SQL']}"
+    ],
+    "experience": [],
+    "certifications": [
+      "IBM Product Management – IBM",
+      "Introduction to AI in Product Management – IBM",
+      "Microsoft SQL – Coursera (In Progress)"
+    ],
+    "evidence": [
+      "Used Python, Streamlit, and Google Gemini API to build the EduPath personalized learning platform project.",
+      "Practiced project creation, task tracking, and workflow management using Jira.",
+      "Applied SQL knowledge covering Joins, Subqueries, Aggregate Functions, CTEs, Views, Indexes, and Window Functions.",
+      "Completed IBM Product Management and Introduction to AI in Product Management certifications."
+    ],
+    "summary": "Gayathri Vellanki is an undergraduate student pursuing a B.Tech in Artificial Intelligence & Machine Learning (expected graduation 2028) seeking a Business Analyst internship. She possesses skills in SQL, basic Python, Excel, requirements analysis, and Jira, and has completed academic/hackathon project work building an AI-powered learning platform."
+  },
+  "skill_gaps": {
+    "target_role": "bussiness analyst internship",
+    "recommended_skills": [
+      "SQL & Database Querying",
+      "Advanced Microsoft Excel",
+      "Data Visualization (Power BI / Tableau)",
+      "Requirement Analysis & Documentation",
+      "Process Mapping & Workflow Modeling",
+      "Agile & Scrum Methodologies",
+      "Problem-Solving & Analytical Thinking",
+      "Stakeholder Communication"
+    ],
+    "existing_skills": [
+      "SQL & Database Querying",
+      "Advanced Microsoft Excel",
+      "Requirement Analysis & Documentation",
+      "Process Mapping & Workflow Modeling",
+      "Agile & Scrum Methodologies",
+      "Problem-Solving & Analytical Thinking"
+    ],
+    "missing_skills": [
+      "Data Visualization (Power BI / Tableau)",
+      "Stakeholder Communication"
+    ],
+    "skill_gaps": [
+      {
+        "skill": "Data Visualization (Power BI / Tableau)",
+        "current_level": "Unknown",
+        "required_level": "Intermediate",
+        "gap": "No evidence of hands-on experience using dedicated BI tools like Power BI or Tableau to build interactive business dashboards.",
+        "priority": "High",
+        "reason": "Business Analyst interns are frequently expected to create visual dashboards to translate complex data into actionable insights for business stakeholders.",
+        "evidence": []
+      },
+      {
+        "skill": "Advanced Microsoft Excel",
+        "current_level": "Beginner",
+        "required_level": "Intermediate",
+        "gap": "Needs progression from basic Excel knowledge to advanced data analysis techniques, including Pivot Tables, VLOOKUP/XLOOKUP, and complex formulas.",
+        "priority": "High",
+        "reason": "Excel is a fundamental daily tool for Business Analysts to conduct ad-hoc data analysis, modeling, and reporting.",
+        "evidence": [
+          "Learner profile specifies basic Excel knowledge.",
+          "Resume lists Microsoft Excel under skills and tools."
+        ]
+      },
+      {
+        "skill": "Process Mapping & Workflow Modeling",
+        "current_level": "Beginner",
+        "required_level": "Intermediate",
+        "gap": "Has conceptual workflow understanding, but needs practical experience in formal notation standards (BPMN) and process mapping tools like Lucidchart or Visio.",
+        "priority": "Medium",
+        "reason": "Mapping current-state ('As-Is') and future-state ('To-Be') business processes is a standard core responsibility for Business Analysts.",
+        "evidence": [
+          "Resume lists 'Process and Workflow Understanding'."
+        ]
+      },
+      {
+        "skill": "Requirement Analysis & Documentation",
+        "current_level": "Beginner",
+        "required_level": "Intermediate",
+        "gap": "Understands requirements concepts, but needs hands-on experience writing formal Business Requirement Documents (BRDs), Functional Requirement Documents (FRDs), and detailed user stories.",
+        "priority": "Medium",
+        "reason": "Creating clear, structured requirement documentation is essential to bridge the gap between business needs and technical teams.",
+        "evidence": [
+          "Resume lists 'Requirement Understanding' and 'Requirement Documentation'.",
+          "Practiced project creation, task tracking, and workflow management using Jira."
+        ]
+      },
+      {
+        "skill": "SQL & Database Querying",
+        "current_level": "Intermediate",
+        "required_level": "Intermediate",
+        "gap": "Strong technical query knowledge (Joins, CTEs, Window Functions), but needs practical completion of real-world business analytics projects.",
+        "priority": "Low",
+        "reason": "Demonstrates solid query capabilities, but practical business domain analysis execution will increase internship readiness.",
+        "evidence": [
+          "Applied SQL knowledge covering Joins, Subqueries, Aggregate Functions, CTEs, Views, Indexes, and Window Functions.",
+          "Planned project: SQL – Product Analytics."
+        ]
+      }
+    ]
+  },
+  "learning_objectives": {
+    "target_role": "bussiness analyst internship",
+    "objectives": [
+      {
+        "skill": "Data Visualization (Power BI / Tableau)",
+        "priority": "High",
+        "current_level": "Unknown",
+        "required_level": "Intermediate",
+        "learning_objectives": [
+          {
+            "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+            "description": "Learn how to connect data sources, perform basic data transformation, create visual elements, and design interactive layouts.",
+            "success_criteria": [
+              "Successfully import and clean a multi-table business dataset in Power BI or Tableau.",
+              "Build dynamic visual reports featuring KPIs, bar charts, trend graphs, and interactive slicers.",
+              "Publish an interactive dashboard demonstrating business domain insights."
+            ]
+          }
+        ]
+      },
+      {
+        "skill": "Advanced Microsoft Excel",
+        "priority": "High",
+        "current_level": "Beginner",
+        "required_level": "Intermediate",
+        "learning_objectives": [
+          {
+            "objective": "Apply advanced lookup, logical formulas, and data cleanup techniques in Excel",
+            "description": "Transition from basic spreadsheet usage to implementing functions like XLOOKUP, INDEX/MATCH, IF/SUMIFS, and data cleaning routines.",
+            "success_criteria": [
+              "Accurately combine data from multiple worksheets using XLOOKUP and INDEX/MATCH without errors.",
+              "Clean messy datasets using text functions (TRIM, CONCAT, LEFT/RIGHT) and Data Validation tools."
+            ]
+          },
+          {
+            "objective": "Build interactive analytical summaries using Pivot Tables and Pivot Charts",
+            "description": "Learn to summarize raw business data into actionable reports using calculated fields, grouping, and slicers.",
+            "success_criteria": [
+              "Construct a fully functional Pivot Table with custom calculated fields and dynamic grouping.",
+              "Create an executive summary dashboard using Pivot Charts and interactive slicers."
+            ]
+          }
+        ]
+      },
+      {
+        "skill": "Process Mapping & Workflow Modeling",
+        "priority": "Medium",
+        "current_level": "Beginner",
+        "required_level": "Intermediate",
+        "learning_objectives": [
+          {
+            "objective": "Develop standardized 'As-Is' and 'To-Be' process diagrams using BPMN standards",
+            "description": "Gain practical experience with visual tools such as Lucidchart or Visio to document operational workflows.",
+            "success_criteria": [
+              "Map a current-state ('As-Is') business workflow incorporating swimlanes, events, decision points, and gateways.",
+              "Design a future-state ('To-Be') process map highlighting workflow optimizations."
+            ]
+          }
+        ]
+      },
+      {
+        "skill": "Requirement Analysis & Documentation",
+        "priority": "Medium",
+        "current_level": "Beginner",
+        "required_level": "Intermediate",
+        "learning_objectives": [
+          {
+            "objective": "Draft comprehensive Business and Functional Requirement Documents (BRD / FRD)",
+            "description": "Learn to translate business needs into structured formal documentation suitable for stakeholders and developers.",
+            "success_criteria": [
+              "Write a complete BRD including business context, scope, stakeholders, and functional/non-functional requirements."
+            ]
+          },
+          {
+            "objective": "Create actionable User Stories with clear Acceptance Criteria",
+            "description": "Practice writing detailed User Stories using Jira or similar tools following standard Agile conventions.",
+            "success_criteria": [
+              "Author a set of 5-10 user stories following the 'As a... I want to... So that...' format.",
+              "Define explicit Acceptance Criteria using Given-When-Then syntax for each user story."
+            ]
+          }
+        ]
+      },
+      {
+        "skill": "SQL & Database Querying",
+        "priority": "Low",
+        "current_level": "Intermediate",
+        "required_level": "Intermediate",
+        "learning_objectives": [
+          {
+            "objective": "Apply advanced SQL query techniques to a real-world business analytics project",
+            "description": "Utilize existing SQL knowledge (Joins, CTEs, Window Functions) to solve practical business problems and deliver data insights.",
+            "success_criteria": [
+              "Complete an end-to-end Product Analytics project answering specific business questions using CTEs and Window Functions.",
+              "Document analytical SQL queries and summarize key findings in a clear business brief."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "recommended_resources": {
+    "target_role": "bussiness analyst internship",
+    "resources": [
+      {
+        "skill": "Data Visualization (Power BI / Tableau)",
+        "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+        "resources": [
+          {
+            "title": "Microsoft Power BI Data Analyst Path",
+            "type": "Course",
+            "level": "Beginner to Intermediate",
+            "description": "Comprehensive official Microsoft module covering data connection, modeling, transformation with Power Query, dynamic visuals, and dashboard publication.",
+            "why_relevant": "Provides hands-on practice directly aligned with your practical learning preference and objective to import, clean, model, and publish data dashboards.",
+            "estimated_time": "15 hours",
+            "url": "https://learn.microsoft.com/en-us/training/paths/data-analytics-microsoft/"
+          },
+          {
+            "title": "Tableau Free Training Videos",
+            "type": "Video",
+            "level": "Beginner to Intermediate",
+            "description": "Official Tableau video tutorials covering data connection, calculated fields, dashboard design, and interactive filters.",
+            "why_relevant": "Ideal visual guide for learning core visual analytics and interactive dashboard layout principles.",
+            "estimated_time": "6 hours",
+            "url": "https://www.tableau.com/learn/training"
+          }
+        ]
+      },
+      {
+        "skill": "Advanced Microsoft Excel",
+        "objective": "Apply advanced lookup, logical formulas, and data cleanup techniques in Excel",
+        "resources": [
+          {
+            "title": "Excel Functions and Formulas Guide",
+            "type": "Documentation",
+            "level": "Intermediate",
+            "description": "Microsoft official reference and examples for XLOOKUP, INDEX/MATCH, SUMIFS, and text manipulation functions.",
+            "why_relevant": "Directly addresses your goal to master advanced lookups and data cleaning functions for real business datasets.",
+            "estimated_time": "4 hours",
+            "url": "https://support.microsoft.com/en-us/excel"
+          },
+          {
+            "title": "Excel Practice Online Exercises",
+            "type": "Practice",
+            "level": "Beginner to Intermediate",
+            "description": "Interactive browser-based Excel practice platform covering formulas, data validation, and text manipulation.",
+            "why_relevant": "Offers hands-on practice to reinforce learning formulas like XLOOKUP without needing external software downloads.",
+            "estimated_time": "5 hours",
+            "url": ""
+          }
+        ]
+      },
+      {
+        "skill": "Advanced Microsoft Excel",
+        "objective": "Build interactive analytical summaries using Pivot Tables and Pivot Charts",
+        "resources": [
+          {
+            "title": "Create a PivotTable to Analyze Worksheet Data",
+            "type": "Tutorial",
+            "level": "Intermediate",
+            "description": "Step-by-step guide on generating pivot tables, adding calculated fields, grouping fields, and inserting dynamic slicers with pivot charts.",
+            "why_relevant": "Matches your target objective of summarizing business data into functional executive reporting dashboards.",
+            "estimated_time": "3 hours",
+            "url": "https://support.microsoft.com/en-us/office/create-a-pivottable-to-analyze-worksheet-data-a9989426-5a35-49ee-a464-d1107c94d9b6"
+          }
+        ]
+      },
+      {
+        "skill": "Process Mapping & Workflow Modeling",
+        "objective": "Develop standardized 'As-Is' and 'To-Be' process diagrams using BPMN standards",
+        "resources": [
+          {
+            "title": "BPMN 2.0 Tutorial & Process Mapping Guide",
+            "type": "Article",
+            "level": "Beginner to Intermediate",
+            "description": "Detailed visual guide on Business Process Model and Notation standards, swimlanes, decision gateways, and event handling.",
+            "why_relevant": "Provides clear standards and examples needed to create industry-compliant As-Is and To-Be process workflows.",
+            "estimated_time": "4 hours",
+            "url": "https://www.lucidchart.com/pages/bpmn"
+          }
+        ]
+      },
+      {
+        "skill": "Requirement Analysis & Documentation",
+        "objective": "Draft comprehensive Business and Functional Requirement Documents (BRD / FRD)",
+        "resources": [
+          {
+            "title": "How to Write a Business Requirements Document (BRD)",
+            "type": "Article",
+            "level": "Beginner to Intermediate",
+            "description": "Practical guide explaining the essential sections of a BRD including scope, stakeholders, functional, and non-functional requirements.",
+            "why_relevant": "Directly helps you fulfill the requirement documentation objective by providing structured real-world templates and guidelines.",
+            "estimated_time": "3 hours",
+            "url": "https://www.atlassian.com/work-management/project-management/business-requirements-document"
+          }
+        ]
+      },
+      {
+        "skill": "Requirement Analysis & Documentation",
+        "objective": "Create actionable User Stories with clear Acceptance Criteria",
+        "resources": [
+          {
+            "title": "User Stories with Examples and Template",
+            "type": "Tutorial",
+            "level": "Intermediate",
+            "description": "Guide by Atlassian Agile Coach detailing user story formatting (As a... I want to... So that...) and writing acceptance criteria using Given-When-Then syntax.",
+            "why_relevant": "Leverages your existing Jira familiarity to build professional sprint-ready documentation skills.",
+            "estimated_time": "2 hours",
+            "url": "https://www.atlassian.com/agile/project-management/user-stories"
+          }
+        ]
+      },
+      {
+        "skill": "SQL & Database Querying",
+        "objective": "Apply advanced SQL query techniques to a real-world business analytics project",
+        "resources": [
+          {
+            "title": "Mode Analytics Advanced SQL Tutorial",
+            "type": "Practice",
+            "level": "Intermediate",
+            "description": "Interactive SQL environment focusing on subqueries, CTEs, Window Functions (ROW_NUMBER, LEAD/LAG), and product analytics case studies.",
+            "why_relevant": "Matches your current intermediate level and preference for practical problem solving, building portfolio-ready analysis skills.",
+            "estimated_time": "8 hours",
+            "url": "https://mode.com/sql-tutorial/advanced-sql/"
+          }
+        ]
+      }
+    ]
+  },
+  "weekly_plan": {
+    "target_role": "bussiness analyst internship",
+    "total_hours": 10,
+    "weekly_plan": [
+      {
+        "day": "Day 1",
+        "tasks": [
+          {
+            "skill": "Advanced Microsoft Excel",
+            "objective": "Apply advanced lookup, logical formulas, and data cleanup techniques in Excel",
+            "activity": "Read and review reference documentation for XLOOKUP, INDEX/MATCH, and text functions (TRIM, CONCAT).",
+            "resource": "Excel Functions and Formulas Guide",
+            "estimated_minutes": 30,
+            "task_type": "Learning"
+          },
+          {
+            "skill": "Advanced Microsoft Excel",
+            "objective": "Apply advanced lookup, logical formulas, and data cleanup techniques in Excel",
+            "activity": "Complete practical browser-based exercises combining datasets with XLOOKUP and cleaning raw data.",
+            "resource": "Excel Practice Online Exercises",
+            "estimated_minutes": 60,
+            "task_type": "Practice"
+          }
+        ]
+      },
+      {
+        "day": "Day 2",
+        "tasks": [
+          {
+            "skill": "Advanced Microsoft Excel",
+            "objective": "Build interactive analytical summaries using Pivot Tables and Pivot Charts",
+            "activity": "Study step-by-step guides on generating pivot tables, calculated fields, and interactive slicers.",
+            "resource": "Create a PivotTable to Analyze Worksheet Data",
+            "estimated_minutes": 30,
+            "task_type": "Learning"
+          },
+          {
+            "skill": "Advanced Microsoft Excel",
+            "objective": "Build interactive analytical summaries using Pivot Tables and Pivot Charts",
+            "activity": "Construct a dynamic sales report in Excel using Pivot Tables, custom calculated fields, and slicers.",
+            "resource": "None",
+            "estimated_minutes": 60,
+            "task_type": "Practice"
+          }
+        ]
+      },
+      {
+        "day": "Day 3",
+        "tasks": [
+          {
+            "skill": "Data Visualization (Power BI / Tableau)",
+            "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+            "activity": "Work through Microsoft Power BI modules covering data connections and Power Query transformations.",
+            "resource": "Microsoft Power BI Data Analyst Path",
+            "estimated_minutes": 45,
+            "task_type": "Learning"
+          },
+          {
+            "skill": "Data Visualization (Power BI / Tableau)",
+            "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+            "activity": "Import and transform a multi-table business dataset in Power BI, preparing tables for data modeling.",
+            "resource": "Microsoft Power BI Data Analyst Path",
+            "estimated_minutes": 45,
+            "task_type": "Practice"
+          }
+        ]
+      },
+      {
+        "day": "Day 4",
+        "tasks": [
+          {
+            "skill": "Data Visualization (Power BI / Tableau)",
+            "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+            "activity": "Build dynamic visual reports featuring KPIs, bar charts, trend graphs, and dynamic interactive slicers.",
+            "resource": "Microsoft Power BI Data Analyst Path",
+            "estimated_minutes": 60,
+            "task_type": "Practice"
+          },
+          {
+            "skill": "Data Visualization (Power BI / Tableau)",
+            "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+            "activity": "Finalize and publish an interactive Power BI dashboard displaying key business domain insights.",
+            "resource": "None",
+            "estimated_minutes": 30,
+            "task_type": "Project"
+          }
+        ]
+      },
+      {
+        "day": "Day 5",
+        "tasks": [
+          {
+            "skill": "Requirement Analysis & Documentation",
+            "objective": "Create actionable User Stories with clear Acceptance Criteria",
+            "activity": "Study standard User Story formats (As a... I want to... So that...) and Given-When-Then acceptance criteria.",
+            "resource": "User Stories with Examples and Template",
+            "estimated_minutes": 25,
+            "task_type": "Learning"
+          },
+          {
+            "skill": "Requirement Analysis & Documentation",
+            "objective": "Create actionable User Stories with clear Acceptance Criteria",
+            "activity": "Draft 5 detailed User Stories in Jira with explicit Given-When-Then Acceptance Criteria for an e-commerce feature.",
+            "resource": "None",
+            "estimated_minutes": 35,
+            "task_type": "Practice"
+          }
+        ]
+      },
+      {
+        "day": "Day 6",
+        "tasks": [
+          {
+            "skill": "Process Mapping & Workflow Modeling",
+            "objective": "Develop standardized 'As-Is' and 'To-Be' process diagrams using BPMN standards",
+            "activity": "Learn BPMN 2.0 notation standards, including swimlanes, decision gateways, and process events.",
+            "resource": "BPMN 2.0 Tutorial & Process Mapping Guide",
+            "estimated_minutes": 40,
+            "task_type": "Learning"
+          },
+          {
+            "skill": "Process Mapping & Workflow Modeling",
+            "objective": "Develop standardized 'As-Is' and 'To-Be' process diagrams using BPMN standards",
+            "activity": "Design an 'As-Is' and optimized 'To-Be' operational process diagram using Figma or Lucidchart.",
+            "resource": "None",
+            "estimated_minutes": 80,
+            "task_type": "Practice"
+          }
+        ]
+      },
+      {
+        "day": "Day 7",
+        "tasks": [
+          {
+            "skill": "SQL & Database Querying",
+            "objective": "Apply advanced SQL query techniques to a real-world business analytics project",
+            "activity": "Solve product analytics queries using CTEs and Window Functions (ROW_NUMBER, LEAD/LAG).",
+            "resource": "Mode Analytics Advanced SQL Tutorial",
+            "estimated_minutes": 40,
+            "task_type": "Practice"
+          },
+          {
+            "skill": "Advanced Microsoft Excel",
+            "objective": "Apply advanced lookup, logical formulas, and data cleanup techniques in Excel",
+            "activity": "Review completed Excel dashboards, User Stories, and Power BI reports created during the week.",
+            "resource": "None",
+            "estimated_minutes": 20,
+            "task_type": "Review"
+          }
+        ]
+      }
+    ]
+  },
+  "practice_projects": {
+    "target_role": "bussiness analyst internship",
+    "practice_tasks": [
+      {
+        "skill": "Advanced Microsoft Excel",
+        "objective": "Apply advanced lookup formulas (XLOOKUP) and text cleaning routines to messy business data.",
+        "difficulty": "Beginner to Intermediate",
+        "task": "Clean a raw customer registration dataset and map product category metadata using XLOOKUP.",
+        "instructions": [
+          "Open the provided raw customer dataset containing leading spaces, mismatched capitalization, and missing category names.",
+          "Use TRIM and PROPER functions to clean customer names and email fields.",
+          "Use XLOOKUP to populate 'Category Name' from a secondary reference lookup table based on 'Category ID'.",
+          "Apply Data Validation to restrict the 'Region' column to a dropdown list of valid operational zones."
+        ],
+        "estimated_minutes": 45,
+        "expected_output": "A cleaned Excel spreadsheet with standardized text fields, working XLOOKUP dynamic formulas, and data validation rules applied.",
+        "evaluation_criteria": [
+          "100% removal of leading/trailing spaces and consistent capitalisation across text columns.",
+          "XLOOKUP syntax correctly implemented without hardcoded values or lookup errors (#N/A).",
+          "Data Validation rule successfully prevents invalid entries in the Region column."
+        ]
+      },
+      {
+        "skill": "Advanced Microsoft Excel",
+        "objective": "Build dynamic summary reports using Pivot Tables, Calculated Fields, and Slicers.",
+        "difficulty": "Intermediate",
+        "task": "Summarize quarterly sales performance and calculate profit margins by product category.",
+        "instructions": [
+          "Create a Pivot Table from sales transaction data with Product Category in rows and Region in columns.",
+          "Add Sales Revenue and Total Cost to values, summarizing by SUM.",
+          "Create a Calculated Field named 'Profit Margin %' using the formula `(Sales - Cost) / Sales`.",
+          "Insert interactive Slicers for 'Quarter' and 'Sales Rep' to allow dynamic filtering."
+        ],
+        "estimated_minutes": 60,
+        "expected_output": "An executive summary sheet containing an interactive Pivot Table with custom calculated fields and dynamic slicers.",
+        "evaluation_criteria": [
+          "Pivot table accurately aggregates values without duplicate counts.",
+          "Calculated field formula for Profit Margin % is correct and formatted as a percentage.",
+          "Slicers dynamically update Pivot Table values without breaking visual formatting."
+        ]
+      },
+      {
+        "skill": "Data Visualization (Power BI / Tableau)",
+        "objective": "Import, clean, and build an interactive 1-page executive KPI dashboard.",
+        "difficulty": "Intermediate",
+        "task": "Design an interactive retail sales performance dashboard in Power BI or Tableau.",
+        "instructions": [
+          "Connect Power BI or Tableau to a multi-table sample retail dataset.",
+          "Create KPI Card visuals displaying Total Revenue, Total Orders, and Average Order Value (AOV).",
+          "Build a line chart illustrating monthly revenue trends and a bar chart showing top 5 selling product categories.",
+          "Add dynamic filter controls (slicers) for Date Range and Region."
+        ],
+        "estimated_minutes": 90,
+        "expected_output": "A published dashboard file (.pbix or Tableau package) featuring formatted KPI cards, trend charts, and interactive slicers.",
+        "evaluation_criteria": [
+          "KPI card aggregations correctly reflect total metrics.",
+          "Visual hierarchy is clean, structured, and easy to read for business stakeholders.",
+          "Interactive slicers successfully filter all charts across the dashboard page."
+        ]
+      },
+      {
+        "skill": "Process Mapping & Workflow Modeling",
+        "objective": "Develop a standardized 'As-Is' business workflow diagram using BPMN standards.",
+        "difficulty": "Intermediate",
+        "task": "Map the current-state ('As-Is') customer refund process for an e-commerce platform.",
+        "instructions": [
+          "Identify key process participants (Customer, Support Agent, Finance Team).",
+          "Open Figma or Lucidchart and set up swimlanes for each participant.",
+          "Model the step-by-step workflow from refund request submission to bank processing using BPMN 2.0 symbols.",
+          "Incorporate decision gateways (e.g., 'Is receipt valid?', 'Is item returned?')."
+        ],
+        "estimated_minutes": 60,
+        "expected_output": "A clear, professional BPMN 2.0 workflow diagram representing the As-Is refund process.",
+        "evaluation_criteria": [
+          "Correct use of standard BPMN shapes (start/end events, task rectangles, decision diamonds).",
+          "Clear swimlane separation representing distinct organizational roles.",
+          "Logically structured pathways for both approved and rejected refund scenarios."
+        ]
+      },
+      {
+        "skill": "Requirement Analysis & Documentation",
+        "objective": "Author actionable User Stories with detailed Given-When-Then Acceptance Criteria in Jira.",
+        "difficulty": "Intermediate",
+        "task": "Draft detailed user stories for adding a guest checkout feature on an e-commerce platform.",
+        "instructions": [
+          "Access Jira and create a project backlog for the checkout upgrade.",
+          "Write 5 user stories using the standard format: 'As a [user], I want to [action] so that [benefit]'.",
+          "Define at least two explicit Acceptance Criteria per story using the Given-When-Then format.",
+          "Assign story point estimations and priority levels to each item."
+        ],
+        "estimated_minutes": 45,
+        "expected_output": "A Jira project backlog with 5 user stories complete with structured acceptance criteria.",
+        "evaluation_criteria": [
+          "User stories strictly follow standard Agile role-action-benefit syntax.",
+          "Acceptance criteria clearly specify initial condition (Given), user action (When), and expected outcome (Then).",
+          "Prioritization and story estimation are logically applied across tasks."
+        ]
+      },
+      {
+        "skill": "SQL & Database Querying",
+        "objective": "Apply advanced SQL querying techniques (CTEs and Window Functions) to answer business analytical queries.",
+        "difficulty": "Intermediate",
+        "task": "Write an SQL script to analyze customer order frequency and rank top products per category.",
+        "instructions": [
+          "Construct a Common Table Expression (CTE) to aggregate purchase counts per customer.",
+          "Write a query utilizing `DENSE_RANK() OVER (PARTITION BY category_id ORDER BY total_sales DESC)` to identify top sales items.",
+          "Filter results to show top 3 products in each category.",
+          "Add inline comments explaining the business logic behind each query block."
+        ],
+        "estimated_minutes": 60,
+        "expected_output": "An SQL query file containing clean, optimized CTEs and Window Functions returning ranked product analytics.",
+        "evaluation_criteria": [
+          "Proper usage of CTE syntax (`WITH ... AS`).",
+          "Accurate application of `DENSE_RANK()` and `PARTITION BY` syntax.",
+          "Query executes cleanly and outputs expected top 3 ranked items per category."
+        ]
+      }
+    ],
+    "project_ideas": [
+      {
+        "title": "E-Commerce Customer Insights & Executive BI Dashboard",
+        "skill": "Data Visualization (Power BI / Tableau)",
+        "difficulty": "Intermediate",
+        "problem_statement": "An online retail startup has raw order data in spreadsheets but lacks visual reporting to track sales KPIs, regional performance, and customer retention trends for quarterly reviews.",
+        "requirements": [
+          "Clean and prepare transactional data in Advanced Excel using XLOOKUP and data validation.",
+          "Model relational schema inside Power BI or Tableau.",
+          "Build key DAX / calculated metrics for Total Revenue, Gross Margin %, Average Order Value, and Repeat Order Rate.",
+          "Design dynamic, interactive dashboard pages covering Sales Overview and Regional Customer Demographics."
+        ],
+        "deliverables": [
+          "Cleaned source Excel dataset.",
+          "Interactive Power BI file (.pbix) or Tableau Public interactive link.",
+          "1-page PDF executive summary highlighting key findings and data-driven business recommendations."
+        ],
+        "estimated_hours": 12,
+        "why_relevant": "Directly targets high-priority visual analytics gaps while leveraging Excel skills, creating a portfolio project suitable for Business Analyst intern roles."
+      },
+      {
+        "title": "Business Process Re-Engineering & BRD for E-Commerce Order Fulfillment",
+        "skill": "Requirement Analysis & Documentation",
+        "difficulty": "Intermediate",
+        "problem_statement": "A fast-growing retail merchant experiences order fulfillment delays due to manual inventory checks. They need process analysis and formal technical requirements to implement an automated system.",
+        "requirements": [
+          "Map current manual fulfillment process ('As-Is') in Figma/Lucidchart with swimlanes.",
+          "Design optimized future-state automated process diagram ('To-Be').",
+          "Author a complete Business Requirement Document (BRD) detailing project scope, stakeholder requirements, and functional/non-functional specifications.",
+          "Build a product backlog in Jira containing 8+ user stories with Given-When-Then acceptance criteria."
+        ],
+        "deliverables": [
+          "Visual As-Is and To-Be Process Diagrams (PDF/Figma link).",
+          "Formal Business Requirement Document (BRD) template completed.",
+          "Jira backlog export or screenshot portfolio showing user stories and acceptance criteria."
+        ],
+        "estimated_hours": 10,
+        "why_relevant": "Combines requirement writing and process mapping using tools the candidate knows (Jira, Figma), producing tangible proof of core BA capabilities."
+      },
+      {
+        "title": "SaaS Product & Customer Cohort SQL Analytics Project",
+        "skill": "SQL & Database Querying",
+        "difficulty": "Intermediate",
+        "problem_statement": "A subscription-based software company needs to evaluate product usage patterns, identify user retention trends, and determine high-value customer segments to reduce churn.",
+        "requirements": [
+          "Write SQL queries using Joins, CTEs, and Window Functions (LAG, LEAD, DENSE_RANK) to analyze user activity.",
+          "Compute monthly user cohort retention and active usage counts.",
+          "Document query outputs and format metrics into clean CSV exports.",
+          "Create brief summary slides outlining user drop-off points and product recommendations."
+        ],
+        "deliverables": [
+          "Well-documented .sql script file containing analytical queries.",
+          "Exported summary datasets.",
+          "Slide deck (5 slides) explaining business metrics, user retention trends, and strategic takeaways."
+        ],
+        "estimated_hours": 8,
+        "why_relevant": "Demonstrates practical execution of intermediate SQL within a realistic business context, converting raw data into analytical business insights."
+      }
+    ]
+  },
   "activities": [
     {
       "activity_type": "Practice",
@@ -41,6 +726,24 @@
       "estimated_minutes": 60,
       "actual_minutes": 50,
       "score": 85
+    },
+    {
+      "activity_type": "Learning",
+      "skill": "A/B Testing & Experimentation",
+      "title": "completed A/B Testing & Experimentation",
+      "status": "Completed",
+      "estimated_minutes": 60,
+      "actual_minutes": 60,
+      "score": null
+    },
+    {
+      "activity_type": "Learning",
+      "skill": "A/B Testing & Experimentation",
+      "title": "completed A/B Testing & Experimentation",
+      "status": "Completed",
+      "estimated_minutes": 60,
+      "actual_minutes": 60,
+      "score": 80
     }
   ]
 }

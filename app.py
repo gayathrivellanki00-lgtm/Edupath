@@ -1,4 +1,13 @@
 import streamlit as st
+from urllib.parse import urlparse, parse_qs
+import base64
+import traceback
+from pathlib import Path
+from html import escape as html_escape
+from utils.objective_storage import (
+    save_learning_objectives,
+    load_objective_history
+)
 
 from utils.document_parser import extract_text
 
@@ -24,6 +33,23 @@ from edupath_storage import (
     load_results,
     results_exist
 )
+from supabase import create_client
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+from pathlib import Path
+from dotenv import load_dotenv
+import os
+
+env_path = Path(__file__).resolve().parent / ".env"
+load_dotenv(dotenv_path=env_path, override=True)
+
+print("ENV FILE EXISTS:", env_path.exists())
+print("ENV FILE PATH:", env_path)
+print("SUPABASE URL:", bool(os.getenv("SUPABASE_URL")))
+print("SUPABASE KEY:", bool(os.getenv("SUPABASE_KEY")))
+print("GEMINI KEY:", bool(os.getenv("GEMINI_API_KEY")))
 
 
 # =========================================================
@@ -36,6 +62,29 @@ st.set_page_config(
     layout="wide"
 )
 
+# =========================================================
+# SUPABASE CONFIGURATION
+# =========================================================
+
+def get_setting(name):
+    value = os.getenv(name)
+    if value:
+        return value
+    try:
+        return st.secrets.get(name)
+    except Exception:
+        return None
+
+
+SUPABASE_URL = get_setting("SUPABASE_URL")
+SUPABASE_KEY = get_setting("SUPABASE_KEY")
+
+@st.cache_resource
+def get_supabase_client(url, key):
+    """Create one reusable Supabase client for the Streamlit process."""
+    return create_client(url, key) if url and key else None
+
+supabase = get_supabase_client(SUPABASE_URL, SUPABASE_KEY)
 
 # =========================================================
 # EDUPATH 2.0 — UI / UX DESIGN SYSTEM
@@ -44,223 +93,175 @@ st.set_page_config(
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root {
-    --ink: #17142d;
-    --muted: #77748b;
-    --purple: #6c5ce7;
-    --purple-dark: #4d3fc2;
-    --lavender: #f0edff;
-    --surface: #ffffff;
-    --bg: #f7f7fc;
-    --border: #e9e7f2;
+  --ink:#30264a;
+  --muted:#77718c;
+  --purple:#6546c7;
+  --purple-dark:#5035ad;
+  --lavender:#eee8fb
+  --surface:#fff;
+  --bg:#f5f1fc;
+  --border:#e7e0f1;
+}
+.stApp { background:var(--bg); color:var(--ink); }
+html,body,[class*="css"] { font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+#MainMenu, footer { visibility:hidden; }
+section[data-testid="stSidebar"] {
+    background:#f0eafb;
+    border-right:1px solid #e3daf4;
 }
 
-.stApp {
-    background:
-        radial-gradient(circle at 8% 5%, rgba(124,103,238,.13), transparent 24%),
-        radial-gradient(circle at 92% 8%, rgba(215,197,255,.18), transparent 22%),
-        #f7f7fc;
+section[data-testid="stSidebar"] > div {
+    background:#f0eafb;
+    padding:22px 14px;
 }
-
-.block-container {
-    max-width: 1320px;
-    padding-top: 1.2rem;
-    padding-bottom: 3rem;
+section[data-testid="stSidebar"] > div { padding:22px 14px; }
+section[data-testid="stSidebar"] div[data-testid="stRadio"] > label { display:none; }
+section[data-testid="stSidebar"] div[data-testid="stRadio"] div[role="radiogroup"] {
+ display:flex; flex-direction:column; gap:4px;
 }
-
-html, body, [class*="css"] {
-    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-#MainMenu, footer { visibility: hidden; }
-
-/* Hide sidebar completely */
-section[data-testid="stSidebar"] { display: none; }
-
-/* Top brand */
-.edu-topbar {
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    padding: 10px 4px 14px;
-    margin-bottom: 4px;
-}
-.edu-logo {
-    display:flex;
-    align-items:center;
-    gap:10px;
-    color:var(--ink);
-    font-size:1.55rem;
-    font-weight:800;
-    letter-spacing:-.05em;
-}
-.edu-logo-mark {
-    width:38px;
-    height:38px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
+section[data-testid="stSidebar"] div[data-testid="stRadio"] label {
+    padding:11px 12px;
     border-radius:12px;
-    color:white;
-    background:linear-gradient(135deg,#7969ef,#4f3dc2);
-    box-shadow:0 8px 22px rgba(89,70,205,.25);
-}
-.edu-top-caption { color:#89869a; font-size:.82rem; }
-
-/* Navigation pills */
-div[data-testid="stRadio"] > div[role="radiogroup"] {
-    display:flex;
-    flex-wrap:wrap;
-    gap:7px;
-    padding:8px;
-    background:rgba(255,255,255,.78);
-    border:1px solid var(--border);
-    border-radius:18px;
-    box-shadow:0 8px 28px rgba(42,35,83,.06);
-    margin-bottom:24px;
-}
-div[data-testid="stRadio"] label {
-    background:transparent;
-    border-radius:12px;
-    padding:7px 12px;
-    transition:.18s ease;
-}
-div[data-testid="stRadio"] label:hover { background:#f0edff; }
-div[data-testid="stRadio"] label:has(input:checked) {
-    background:linear-gradient(135deg,#6d5de8,#5141c5);
-    box-shadow:0 6px 16px rgba(81,65,197,.2);
-}
-div[data-testid="stRadio"] label:has(input:checked) p { color:white !important; font-weight:700; }
-div[data-testid="stRadio"] label p { font-size:.84rem; font-weight:600; color:#625f73; }
-div[data-testid="stRadio"] label > div:first-child { display:none; }
-
-/* Page headings */
-h1 { color:var(--ink) !important; font-size:2.35rem !important; font-weight:800 !important; letter-spacing:-.055em; }
-h2 { color:#24203d !important; font-weight:750 !important; letter-spacing:-.035em; }
-h3 { color:#302b4d !important; font-weight:700 !important; }
-p, label, .stMarkdown { color:#67647a; }
-
-/* Hero */
-.edu-hero {
-    position:relative;
-    overflow:hidden;
-    background:linear-gradient(135deg,#201a48 0%,#4f3fc4 55%,#806fea 100%);
-    border-radius:28px;
-    padding:38px 40px;
-    margin:6px 0 26px;
-    box-shadow:0 18px 48px rgba(62,49,154,.22);
-}
-.edu-hero:after {
-    content:"";
-    position:absolute;
-    width:250px;height:250px;
-    right:-70px;top:-110px;
-    border-radius:50%;
-    background:rgba(255,255,255,.12);
-}
-.edu-hero-title { color:white !important; font-size:2.15rem; font-weight:800; letter-spacing:-.05em; position:relative; z-index:1; }
-.edu-hero-subtitle { color:#e9e5ff !important; font-size:1rem; line-height:1.65; max-width:760px; margin-top:8px; position:relative; z-index:1; }
-
-/* Cards */
-.edu-card {
-    background:rgba(255,255,255,.94);
-    border:1px solid var(--border);
-    border-radius:20px;
-    padding:22px;
-    margin:8px 0 16px;
-    box-shadow:0 10px 28px rgba(39,32,79,.055);
-}
-.edu-card:hover { box-shadow:0 14px 34px rgba(39,32,79,.09); }
-.edu-card-title { color:#2b2745; font-size:1.05rem; font-weight:750; margin-bottom:7px; }
-.edu-card-text { color:#716e81; line-height:1.6; }
-.edu-small { color:#8b8899 !important; font-size:.82rem; }
-
-/* Metrics */
-div[data-testid="stMetric"] {
-    background:rgba(255,255,255,.92);
-    border:1px solid var(--border);
-    border-radius:20px;
-    padding:20px;
-    box-shadow:0 9px 25px rgba(40,33,81,.05);
-}
-div[data-testid="stMetricLabel"] { color:#858195 !important; font-weight:600; }
-div[data-testid="stMetricValue"] { color:#292441 !important; font-weight:800 !important; }
-
-/* Buttons */
-.stButton > button, .stFormSubmitButton > button {
-    border:0 !important;
-    border-radius:12px !important;
-    min-height:44px;
-    padding:.62rem 1.15rem !important;
-    font-weight:700 !important;
-    background:linear-gradient(135deg,#7160eb,#5241c5) !important;
-    color:white !important;
-    box-shadow:0 7px 18px rgba(81,65,197,.2);
-    transition:.18s ease;
-}
-.stButton > button:hover, .stFormSubmitButton > button:hover { transform:translateY(-2px); box-shadow:0 11px 25px rgba(81,65,197,.27); }
-
-/* Inputs */
-.stTextInput input, .stTextArea textarea, .stNumberInput input,
-.stSelectbox div[data-baseweb="select"] > div,
-.stMultiSelect div[data-baseweb="select"] > div {
-    border-radius:13px !important;
-    border:1px solid #e1deeb !important;
-    background:white !important;
+    margin:3px 0;
+    transition:all .2s ease;
 }
 
-/* File uploader */
-section[data-testid="stFileUploaderDropzone"] {
-    background:linear-gradient(180deg,#fff,#fbfaff);
-    border:1.5px dashed #bdb5e8;
-    border-radius:20px;
-    padding:10px;
+section[data-testid="stSidebar"] div[data-testid="stRadio"] label:hover {
+    background:#e7def8;
 }
 
-/* Expanders */
-details {
-    background:white !important;
-    border:1px solid var(--border) !important;
-    border-radius:16px !important;
-    margin-bottom:10px;
-    box-shadow:0 5px 18px rgba(39,32,79,.035);
+section[data-testid="stSidebar"] div[data-testid="stRadio"] label:has(input:checked) {
+    background:#ded2f8;
+    box-shadow:inset 4px 0 0 #704bc5;
 }
 
-/* Progress */
-.stProgress > div > div > div > div { background:linear-gradient(90deg,#6e5ee8,#9a8df5); }
-
-/* Alerts */
-div[data-testid="stAlert"] { border-radius:15px; border:1px solid var(--border); }
-
-/* Journey timeline */
-.edu-step {
-    background:white;
-    border:1px solid var(--border);
-    border-radius:18px;
-    padding:17px;
-    min-height:90px;
-    box-shadow:0 7px 20px rgba(39,32,79,.045);
+section[data-testid="stSidebar"] div[data-testid="stRadio"] label:has(input:checked) p {
+    color:#513494 !important;
+    font-weight:750;
 }
-.edu-step-done { border-color:#d7cffb; background:linear-gradient(180deg,#fff,#f7f4ff); }
-.edu-step-icon { font-size:1.35rem; }
-.edu-step-title { font-weight:750; color:#302b4d; margin-top:6px; }
-.edu-step-status { font-size:.78rem; color:#888497; margin-top:3px; }
-
-/* Priority badges */
-.edu-priority-high,.edu-priority-medium,.edu-priority-low {
-    display:inline-block; padding:5px 10px; border-radius:999px; font-weight:700; font-size:.78rem;
+section[data-testid="stSidebar"] div[data-testid="stRadio"] label p { font-size:.86rem; color:#625f73; }
+section[data-testid="stSidebar"] div[data-testid="stRadio"] label > div:first-child { display:none; }
+.edu-topbar { display:flex; align-items:center; padding:2px 0 12px; margin-bottom:8px; }
+.edu-top-caption { color:var(--muted); font-size:.82rem; }
+.edu-logo { display:flex; align-items:center; gap:10px; color:var(--ink); font-size:1.35rem; font-weight:800; letter-spacing:-.04em; }
+.edu-logo-mark { width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:11px;color:white;background:var(--purple);font-weight:800; }
+h1 { color:var(--ink)!important; font-size:1.9rem!important; font-weight:750!important; letter-spacing:-.045em; }
+h2 { color:#29253e!important; font-weight:700!important; letter-spacing:-.03em; }
+h3 { color:#302b48!important; font-weight:700!important; }
+p,label,.stMarkdown { color:#686579; }
+.edu-hero { background:#fff; border:1px solid var(--border); border-radius:16px; padding:22px 24px; margin:4px 0 18px; box-shadow:0 3px 12px rgba(38,29,73,.035); }
+.edu-hero-title { color:var(--ink)!important; font-size:1.55rem; font-weight:750; letter-spacing:-.04em; }
+.edu-hero-subtitle { color:var(--muted)!important; font-size:.91rem; line-height:1.55; margin-top:5px; }
+.edu-card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:17px; margin:6px 0 12px; box-shadow:0 3px 12px rgba(38,29,73,.035); }
+.edu-card-title { color:#2b2745; font-size:1rem; font-weight:700; margin-bottom:6px; }
+.edu-card-text { color:#716e81; line-height:1.55; }
+.edu-small { color:#8b8899!important; font-size:.8rem; }
+div[data-testid="stMetric"] { background:#fff; border:1px solid var(--border); border-radius:14px; padding:15px 16px; box-shadow:0 3px 12px rgba(38,29,73,.035); }
+div[data-testid="stMetricLabel"] { color:#858195!important; font-size:.8rem; font-weight:600; }
+div[data-testid="stMetricValue"] { color:#292441!important; font-size:1.65rem!important; font-weight:750!important; }
+.stButton>button,.stFormSubmitButton>button { border:1px solid var(--purple)!important; border-radius:9px!important; min-height:40px; padding:.5rem 1rem!important; font-weight:650!important; background:var(--purple)!important; color:#fff!important; box-shadow:none; transition:.16s ease; }
+.stButton>button p,.stButton>button span,.stFormSubmitButton>button p,.stFormSubmitButton>button span { color:#fff!important; font-weight:650!important; }
+.stButton>button:hover,.stFormSubmitButton>button:hover { background:var(--purple-dark)!important; border-color:var(--purple-dark)!important; }
+.stTextInput input,.stTextArea textarea,.stNumberInput input,.stSelectbox div[data-baseweb="select"]>div,.stMultiSelect div[data-baseweb="select"]>div { border-radius:9px!important; border:1px solid #e3dfeb!important; background:#fff!important; }
+section[data-testid="stFileUploaderDropzone"] { background:#fcfbff; border:1px dashed #c9bee9; border-radius:13px; padding:8px; }
+details { background:#fff!important; border:1px solid var(--border)!important; border-radius:12px!important; margin-bottom:8px; box-shadow:none; }
+.stProgress>div>div>div>div { background:var(--purple); }
+div[data-testid="stAlert"] { border-radius:11px; border:1px solid var(--border); }
+.edu-step { background:#fff; border:1px solid var(--border); border-radius:12px; padding:13px; min-height:88px; box-shadow:0 2px 8px rgba(39,32,79,.025); }
+.edu-step-done { border-color:#d8cff4; background:#faf8ff; }
+.edu-step-current { border-color:#9a86df; box-shadow:0 0 0 2px #f0ebff; }
+.edu-step-icon { font-size:1.15rem; }
+.edu-step-title { font-weight:700; color:#302b4d; margin-top:6px; font-size:.88rem; }
+.edu-step-status { font-size:.75rem; color:#888497; margin-top:3px; }
+.edu-priority-high,.edu-priority-medium,.edu-priority-low { display:inline-block;padding:4px 9px;border-radius:999px;font-weight:700;font-size:.76rem; }
+.edu-priority-high { color:#b42318!important;background:#fff0ee; }
+.edu-priority-medium { color:#946200!important;background:#fff8df; }
+.edu-priority-low { color:#147a4b!important;background:#eaf8f0; }
+.edu-footer { text-align:center;color:#9895a7!important;font-size:.76rem;padding:22px 0 4px; }
+@media(max-width:900px) {
+ .block-container { padding:1rem 1.1rem 2rem; }
+ .edu-hero { padding:18px; }
+ .edu-hero-title { font-size:1.3rem; }
 }
-.edu-priority-high { color:#b42318 !important; background:#fff0ee; }
-.edu-priority-medium { color:#946200 !important; background:#fff8df; }
-.edu-priority-low { color:#147a4b !important; background:#eaf8f0; }
+@media(max-width:640px) {
+ .block-container { padding:.8rem .75rem 1.5rem; }
+ h1 { font-size:1.55rem!important; }
+ div[data-testid="stMetric"] { padding:12px; }
+ div[data-testid="stMetricValue"] { font-size:1.35rem!important; }
+ section[data-testid="stSidebar"] > div { padding:14px 10px; }
+}
 
-.edu-footer { text-align:center; color:#9895a7 !important; font-size:.78rem; padding:30px 0 8px; }
+/* Dashboard-specific visual system */
+.edu-dashboard-hero { position:relative; overflow:hidden; display:flex; justify-content:space-between; align-items:center; gap:24px; padding:28px 30px; margin:4px 0 22px; border-radius:22px; color:#fff; background:linear-gradient(118deg,#30205f 0%,#5940a9 56%,#8a79df 100%); box-shadow:0 14px 34px rgba(73,54,142,.18); }
+.edu-dashboard-hero:after { content:""; position:absolute; width:250px;height:250px;right:8%;top:-145px;border:1px solid rgba(255,255,255,.17);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.045),0 0 0 58px rgba(255,255,255,.035); }
+.edu-dashboard-hero-copy { position:relative;z-index:1; }
+.edu-dashboard-eyebrow { color:#d9d0ff;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:9px; }
+.edu-dashboard-title { color:#fff;font-size:1.85rem;line-height:1.18;font-weight:800;letter-spacing:-.05em; }
+.edu-dashboard-subtitle { color:#e5defd;font-size:.91rem;margin-top:8px;line-height:1.55;max-width:620px; }
+.edu-dashboard-focus { position:relative;z-index:1;min-width:180px;padding:14px 16px;border:1px solid rgba(255,255,255,.2);border-radius:15px;background:rgba(255,255,255,.12);backdrop-filter:blur(8px); }
+.edu-dashboard-focus-label { color:#ded7ff;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;font-weight:700; }
+.edu-dashboard-focus-value { color:white;font-size:1rem;font-weight:750;margin-top:5px; }
+.edu-section-head { display:flex;align-items:end;justify-content:space-between;gap:12px;margin:22px 0 11px; }
+.edu-section-title { color:#292441;font-size:1.08rem;font-weight:800;letter-spacing:-.025em; }
+.edu-section-note { color:#9691a6;font-size:.76rem; }
+.edu-stat { background:#fff;border:1px solid #ebe7f3;border-radius:16px;padding:16px 17px;min-height:112px;box-shadow:0 5px 18px rgba(43,34,80,.035); }
+.edu-stat-top { display:flex;align-items:center;justify-content:space-between; }
+.edu-stat-icon { width:32px;height:32px;border-radius:10px;background:#f1edff;display:flex;align-items:center;justify-content:center;font-size:1rem; }
+.edu-stat-label { color:#858096;font-size:.77rem;font-weight:650;margin-top:10px; }
+.edu-stat-value { color:#2b2644;font-size:1.55rem;font-weight:800;letter-spacing:-.04em;margin-top:1px; }
+.edu-journey { background:#fff;border:1px solid #ebe7f3;border-radius:16px;padding:16px 15px;min-height:112px;box-shadow:0 4px 14px rgba(43,34,80,.025); }
+.edu-journey.done { background:linear-gradient(145deg,#fbfaff,#f4f0ff);border-color:#ded5fa; }
+.edu-journey.current { border:1px solid #9d8ae3;box-shadow:0 0 0 3px #f0ebff; }
+.edu-journey-icon { width:30px;height:30px;border-radius:9px;background:#f2eff8;display:flex;align-items:center;justify-content:center;font-size:.95rem; }
+.edu-journey.done .edu-journey-icon { background:#e6defe;color:#5b43b5; }
+.edu-journey.current .edu-journey-icon { background:#644bc4;color:white; }
+.edu-journey-title { color:#342e4d;font-size:.79rem;font-weight:750;margin-top:10px;line-height:1.3; }
+.edu-journey-status { color:#928da1;font-size:.68rem;margin-top:4px; }
+.edu-panel { background:#fff;border:1px solid #ebe7f3;border-radius:17px;padding:18px 19px;height:100%;box-shadow:0 5px 18px rgba(43,34,80,.03); }
+.edu-panel-heading { color:#302a49;font-weight:800;font-size:.94rem;margin-bottom:4px; }
+.edu-panel-sub { color:#928da1;font-size:.75rem;margin-bottom:13px; }
+.edu-skill-row { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #f1eef6;color:#49435f;font-size:.82rem;font-weight:650; }
+.edu-skill-row:last-child { border-bottom:0; }
+.edu-pill { border-radius:99px;padding:4px 8px;background:#fff4e7;color:#a36519;font-size:.66rem;font-weight:750;white-space:nowrap; }
+.edu-activity-row { padding:9px 0;border-bottom:1px solid #f1eef6; }
+.edu-activity-row:last-child { border-bottom:0; }
+.edu-activity-title { color:#403a57;font-size:.8rem;font-weight:700; }
+.edu-activity-meta { color:#9691a4;font-size:.7rem;margin-top:3px; }
+.edu-next { background:linear-gradient(110deg,#f4f0ff,#fbfaff);border:1px solid #e5def8;border-radius:17px;padding:17px 19px;margin-top:16px; }
+.edu-next-label { color:#7c69c3;font-size:.69rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase; }
+.edu-next-title { color:#30294c;font-size:1rem;font-weight:800;margin-top:4px; }
+.edu-next-copy { color:#817b95;font-size:.78rem;margin-top:4px; }
 
-@media (max-width: 900px) {
-    .edu-hero { padding:28px 24px; }
-    .edu-hero-title { font-size:1.7rem; }
-    div[data-testid="stRadio"] > div[role="radiogroup"] { overflow-x:auto; flex-wrap:nowrap; }
+
+/* Target Role Card */
+.edu-target-role-card {
+    background: linear-gradient(120deg, #eee7ff, #f8f5ff);
+    border: 1px solid #dcd0fa;
+    border-radius: 18px;
+    padding: 22px 25px;
+    margin: 18px 0 25px;
+    box-shadow: 0 5px 18px rgba(85, 60, 150, 0.07);
+}
+
+.edu-target-role-label {
+    color: #7658bd;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.edu-target-role-value {
+    color: #392568;
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin-top: 7px;
+}
+
+.edu-target-role-caption {
+    color: #81749f;
+    font-size: 0.82rem;
+    margin-top: 5px;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -338,6 +339,7 @@ def save_current_results():
     results = {
         "status": "success",
         "profile": profile,
+        "documents": st.session_state.get("documents", []),
         "document_analysis": (
             st.session_state.get("document_analysis")
             or {}
@@ -393,6 +395,7 @@ def load_saved_results_into_session():
     )
 
     st.session_state.profile_created = True
+    st.session_state.documents = saved.get("documents", []) or []
 
     st.session_state.document_analysis = saved.get(
         "document_analysis"
@@ -427,75 +430,321 @@ if not st.session_state.saved_results_loaded:
 
 # =========================================================
 # TOP NAVIGATION
+# ========================================================
+
+# =========================================================
+# EDUPATH SIDEBAR NAVIGATION
 # =========================================================
 
-st.markdown(
+PAGES = [
+    "Dashboard",
+    "My Journey",
+    "Learner Profile",
+    "Documents",
+    "Skill Gaps",
+    "Learning Objectives",
+    "Resources",
+    "Weekly Plan",
+    "Practice & Projects",
+    "Progress",
+    "Adaptive Learning",
+    "Reports",
+    "Ask EduPath"
+]
+
+if "navigation_page" not in st.session_state:
+    st.session_state.navigation_page = "Dashboard"
+
+# Sidebar brand — keep the HTML as one continuous block so Streamlit
+# does not interpret fragments as literal Markdown/code.
+st.sidebar.markdown(
+    '<div style="display:flex;align-items:center;gap:12px;padding:10px 4px 24px;">'
+    '<div style="width:43px;height:43px;flex:0 0 43px;background:linear-gradient(135deg,#7969ef,#4f3dc2);'
+    'border-radius:13px;color:#fff;display:flex;align-items:center;justify-content:center;'
+    'font-size:25px;font-weight:800;box-shadow:0 5px 15px #635bdb40;">E</div>'
+    '<div><div style="font-size:23px;font-weight:800;line-height:1.15;color:#292441;">EduPath</div>'
+    '<div style="font-size:11px;letter-spacing:.4px;color:#89869a;">LEARN • GROW • ACHIEVE</div></div>'
+    '</div>',
+    unsafe_allow_html=True,
+)
+# =========================================================
+# EDUPATH AUTHENTICATION
+# =========================================================
+
+def save_auth_session(auth_response):
+    """Store the authenticated user and tokens in Streamlit session state."""
+    session = getattr(auth_response, "session", None)
+    user = getattr(auth_response, "user", None)
+
+    if not session or not user:
+        return False
+
+    st.session_state["auth_user"] = user
+    st.session_state["access_token"] = session.access_token
+    st.session_state["refresh_token"] = session.refresh_token
+    return True
+
+
+def get_app_redirect_url():
     """
-    <div class="edu-topbar">
-        <div class="edu-logo">
-            <div class="edu-logo-mark">✦</div>
-            <div>EduPath</div>
-        </div>
-        <div class="edu-top-caption">Personalized learning, powered by AI</div>
-    </div>
-    """,
+    URL to which Supabase should return after Google OAuth.
+    Set EDUPATH_REDIRECT_URL to the deployed Streamlit app URL in production.
+    """
+    configured_url = (
+        get_setting("EDUPATH_REDIRECT_URL")
+        or get_setting("APP_URL")
+        or get_setting("STREAMLIT_URL")
+    )
+    if configured_url:
+        return configured_url.rstrip("/")
+
+    try:
+        current_url = st.context.url
+        if current_url:
+            parsed = urlparse(current_url)
+            return f"{parsed.scheme}://{parsed.netloc}"
+    except Exception:
+        pass
+
+    return "http://localhost:8501"
+
+
+# Exchange the one-time authorization code before rendering the login screen.
+oauth_code = st.query_params.get("code")
+if oauth_code and supabase is not None:
+    try:
+        oauth_response = supabase.auth.exchange_code_for_session(
+            {"auth_code": oauth_code}
+)
+        if save_auth_session(oauth_response):
+            st.query_params.clear()
+            st.rerun()
+        else:
+            st.error("Google sign-in did not return a valid session.")
+    except Exception as auth_error:
+        import traceback
+        traceback.print_exc()
+        st.error(f"Google authentication failed: {auth_error}")
+        st.query_params.clear()
+
+# Restore the Supabase session when Streamlit reruns.
+if (
+    supabase is not None
+    and st.session_state.get("access_token")
+    and st.session_state.get("refresh_token")
+):
+    try:
+        restored = supabase.auth.set_session(
+            st.session_state["access_token"],
+            st.session_state["refresh_token"]
+        )
+        restored_user = getattr(restored, "user", None)
+        if restored_user is not None:
+            st.session_state["auth_user"] = restored_user
+        elif not st.session_state.get("auth_user"):
+            user_response = supabase.auth.get_user()
+            st.session_state["auth_user"] = getattr(user_response, "user", None)
+    except Exception:
+        for auth_key in ("auth_user", "access_token", "refresh_token"):
+            st.session_state.pop(auth_key, None)
+
+# Authentication screen.
+if not st.session_state.get("auth_user"):
+    st.title("🎓 EduPath")
+    st.subheader("Welcome to your personalized learning journey!")
+
+    if supabase is None:
+        st.error(
+            "Supabase is not configured. Add SUPABASE_URL and SUPABASE_KEY "
+            "to your environment or Streamlit secrets, then restart EduPath."
+        )
+        st.stop()
+
+    login_tab, signup_tab = st.tabs(["Login", "Sign Up"])
+
+    with login_tab:
+        st.markdown("#### Continue with your account")
+        st.caption(
+            "Google OAuth must be enabled in Supabase, and your Supabase "
+            "Auth URL settings must allow this app's redirect URL."
+        )
+
+        try:
+            oauth_response = supabase.auth.sign_in_with_oauth({
+                "provider": "google",
+                "options": {
+                    "redirect_to": get_app_redirect_url()
+                }
+            })
+            oauth_url = getattr(oauth_response, "url", None)
+            if oauth_url:
+                st.link_button(
+                    "Continue with Google",
+                    oauth_url,
+                    use_container_width=True
+                )
+            else:
+                st.warning(
+                    "Google sign-in URL was not returned. Check that Google "
+                    "OAuth is enabled in your Supabase project."
+                )
+        except Exception as oauth_error:
+            st.error(f"Could not start Google sign-in: {oauth_error}")
+
+        st.divider()
+        st.markdown("#### Or sign in with email")
+
+        with st.form("login_form"):
+            email = st.text_input("Email address", key="login_email")
+            password = st.text_input(
+                "Password",
+                type="password",
+                key="login_password"
+            )
+            login_button = st.form_submit_button(
+                "Login",
+                use_container_width=True
+            )
+
+        if login_button:
+            if not email.strip() or not password:
+                st.warning("Please enter both your email address and password.")
+            else:
+                try:
+                    login_response = supabase.auth.sign_in_with_password({
+                        "email": email.strip(),
+                        "password": password
+                    })
+                    if save_auth_session(login_response):
+                        st.success("Login successful!")
+                        st.rerun()
+                    else:
+                        st.error("Login did not return a valid session.")
+                except Exception as login_error:
+                    st.error(f"Login failed: {login_error}")
+
+    with signup_tab:
+        st.markdown("#### Create your EduPath account")
+
+        with st.form("signup_form"):
+            name = st.text_input("Full name", key="signup_name")
+            signup_email = st.text_input(
+                "Email address",
+                key="signup_email"
+            )
+            signup_password = st.text_input(
+                "Create password",
+                type="password",
+                key="signup_password"
+            )
+            confirm_password = st.text_input(
+                "Confirm password",
+                type="password",
+                key="confirm_signup_password"
+            )
+            signup_button = st.form_submit_button(
+                "Create Account",
+                use_container_width=True
+            )
+
+        if signup_button:
+            if not name.strip() or not signup_email.strip():
+                st.warning("Please fill in your name and email address.")
+            elif len(signup_password) < 8:
+                st.warning("Password must contain at least 8 characters.")
+            elif signup_password != confirm_password:
+                st.error("Passwords do not match.")
+            else:
+                try:
+                    signup_response = supabase.auth.sign_up({
+                        "email": signup_email.strip(),
+                        "password": signup_password,
+                        "options": {
+                            "data": {
+                                "full_name": name.strip()
+                            },
+                            "email_redirect_to": get_app_redirect_url()
+                        }
+                    })
+
+                    if save_auth_session(signup_response):
+                        st.success("Account created successfully!")
+                        st.rerun()
+                    else:
+                        st.success(
+                            "Account created. Please check your email to "
+                            "verify your address, then return here to log in."
+                        )
+                except Exception as signup_error:
+                    st.error(f"Sign up failed: {signup_error}")
+
+    st.stop()
+
+
+# =========================================================
+# LOGOUT
+# =========================================================
+
+if st.sidebar.button("Logout", use_container_width=True):
+    try:
+        if supabase is not None:
+            supabase.auth.sign_out()
+    except Exception:
+        # Clear the local Streamlit session even if remote sign-out fails.
+        pass
+
+    for key in ("auth_user", "access_token", "refresh_token"):
+        st.session_state.pop(key, None)
+
+    st.rerun()
+
+st.sidebar.markdown(
+    "<p style='font-size:11px;font-weight:700;"
+    "color:#9993ad;letter-spacing:1px;'>WORKSPACE</p>",
     unsafe_allow_html=True
 )
 
-page = st.radio(
+# Navigation
+NAV_ICONS = {
+    "Dashboard": "dashboard",
+    "My Journey": "route",
+    "Learner Profile": "person",
+    "Documents": "description",
+    "Skill Gaps": "target",
+    "Learning Objectives": "checklist",
+    "Resources": "menu_book",
+    "Weekly Plan": "calendar_month",
+    "Practice & Projects": "rocket_launch",
+    "Progress": "monitoring",
+    "Adaptive Learning": "autorenew",
+    "Reports": "bar_chart",
+    "Ask EduPath": "forum",
+}
+
+selected_page = st.sidebar.radio(
     "Navigation",
-    [
-        "Dashboard",
-        "My Journey",
-        "Learner Profile",
-        "Documents",
-        "Skill Gaps",
-        "Learning Objectives",
-        "Resources",
-        "Weekly Plan",
-        "Practice & Projects",
-        "Progress",
-        "Adaptive Learning",
-        "Reports",
-        "Ask EduPath"
-    ],
-    horizontal=True,
+    PAGES,
+    key="navigation_page",
+    format_func=lambda item: f":material/{NAV_ICONS.get(item, 'circle')}:" + f"  {item}",
     label_visibility="collapsed"
 )
 
-# My Journey is a visual overview that points learners through the existing workflow.
-if page == "My Journey":
+page = selected_page
+
+# Journey page uses the existing Dashboard logic
+journey_mode = page == "My Journey"
+
+if journey_mode:
     page = "Dashboard"
-    journey_mode = True
-else:
-    journey_mode = False
 
-PAGE_META = {
-    "Dashboard": ("Your learning journey", "See where you are, what to learn next, and how EduPath is adapting your path."),
-    "Learner Profile": ("Build your learner profile", "Tell EduPath about your goal, skills, experience, and learning preferences."),
-    "Documents": ("Your evidence", "Upload your resume, portfolio, certificates, or project descriptions."),
-    "Skill Gaps": ("Understand your skill gaps", "See the difference between your current capabilities and your target role."),
-    "Learning Objectives": ("Turn gaps into objectives", "Convert each priority gap into clear, measurable learning outcomes."),
-    "Resources": ("Learn with the right resources", "Get recommendations matched to your objectives and learning preferences."),
-    "Weekly Plan": ("Your weekly learning plan", "Follow a practical schedule built around your available time."),
-    "Practice & Projects": ("Practice and build", "Strengthen your skills through realistic tasks and portfolio-ready projects."),
-    "Progress": ("Track your progress", "Record activities and see how your skills are developing."),
-    "Adaptive Learning": ("Your adaptive path", "EduPath adjusts the plan based on progress and areas that need more practice."),
-    "Reports": ("Progress report", "Review skills acquired, skills in progress, remaining gaps, and next steps."),
-    "Ask EduPath": ("Meet your AI learning coach", "Ask questions about your learning journey and get answers using your current EduPath state.")
-}
-
-if page in PAGE_META and page != "Dashboard":
-    title, subtitle = PAGE_META[page]
-    st.markdown(
-        f"""
-        <div style='margin:2px 0 22px;'>
-            <div style='font-size:2rem;font-weight:800;color:#17142d;letter-spacing:-.045em;'>{title}</div>
-            <div style='font-size:.96rem;color:#77748b;margin-top:6px;line-height:1.5;'>{subtitle}</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+# Main header
+st.markdown("""
+<div class="edu-topbar">
+    <div class="edu-top-caption">
+        Your personalized AI learning workspace
+    </div>
+</div>
+""", unsafe_allow_html=True)
 
 # =========================================================
 # LEARNER PROFILE
@@ -503,7 +752,7 @@ if page in PAGE_META and page != "Dashboard":
 
 if page == "Learner Profile":
 
-    st.title("🎓 EduPath")
+    st.title( "🎓 EduPath")
 
     st.subheader(
         "Close your skill gap. Master your next career chapter."
@@ -710,7 +959,6 @@ elif page == "Documents":
                 ):
 
                     try:
-
                         document_text = extract_text(
                             uploaded_file
                         )
@@ -834,198 +1082,250 @@ elif page == "Documents":
 # DASHBOARD
 # =========================================================
 
+        # DASHBOARD
 elif page == "Dashboard":
-
-    st.markdown(
-        """
-        <div class="edu-hero">
-            <div class="edu-hero-title">Your learning journey, personalized.</div>
-            <div class="edu-hero-subtitle">EduPath turns your current skills and career goal into an adaptive path toward your target role.</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    if journey_mode:
-        st.markdown("## 🧭 Your EduPath roadmap")
-        steps = [
-            ("📄", "Understand", bool(st.session_state.document_analysis)),
-            ("🎯", "Find gaps", bool(st.session_state.skill_gap_analysis)),
-            ("🧠", "Set objectives", bool(st.session_state.learning_objectives)),
-            ("📚", "Learn", bool(st.session_state.recommended_resources)),
-            ("📅", "Plan", bool(st.session_state.weekly_plan)),
-            ("🚀", "Practice", bool(st.session_state.practice_projects)),
-            ("📈", "Improve", len(load_activities()) > 0),
-        ]
-        cols = st.columns(len(steps))
-        for col, (icon, title, done) in zip(cols, steps):
-            with col:
-                st.markdown(
-                    f"<div class='edu-step {'edu-step-done' if done else ''}'><div class='edu-step-icon'>{'✓' if done else icon}</div><div class='edu-step-title'>{title}</div><div class='edu-step-status'>{'Complete' if done else 'Next step'}</div></div>",
-                    unsafe_allow_html=True
-                )
-        st.markdown("<br>", unsafe_allow_html=True)
+    profile = get_profile()
+    activities = load_activities() or []
 
     if not st.session_state.profile_created:
-
-        st.info(
-            "Complete your Learner Profile to get started."
+        st.markdown(
+            "<div class='edu-dashboard-hero'><div class='edu-dashboard-hero-copy'>"
+            "<div class='edu-dashboard-eyebrow'>Your personal learning space</div>"
+            "<div class='edu-dashboard-title'>Make your next move count.</div>"
+            "<div class='edu-dashboard-subtitle'>Build a focused learning journey around the career you want. "
+            "Create your learner profile to get a roadmap tailored to your goals.</div></div>"
+            "<div class='edu-dashboard-focus'><div class='edu-dashboard-focus-label'>First milestone</div>"
+            "<div class='edu-dashboard-focus-value'>Set your career goal</div></div></div>",
+            unsafe_allow_html=True
         )
-
+        st.markdown(
+            "<div class='edu-next'><div class='edu-next-label'>Start here</div>"
+            "<div class='edu-next-title'>Create your learner profile</div>"
+            "<div class='edu-next-copy'>Tell EduPath where you are now and what role you are working towards.</div></div>",
+            unsafe_allow_html=True
+        )
+        if st.button("Create my learning profile →", key="dashboard_create_profile"):
+            st.session_state.navigation_page = "Learner Profile"
+            st.rerun()
     else:
-
-        profile = get_profile()
-
-        st.subheader(
-            f"Target Role: {profile.get('target_role', '')}"
-        )
-
-        activities = load_activities()
+        learner_name = html_escape(str(profile.get("name") or profile.get("learner_name") or "Learner"))
+        target_role = html_escape(str(profile.get("target_role") or "your target role"))
 
         try:
             objectives = get_learning_objectives()
-
             if objectives:
-                progress = evaluate_progress(
-                    profile,
-                    objectives,
-                    activities
-                )
-                progress_percentage = progress.get(
-                    "overall_progress_percentage",
-                    0
-                )
+                progress = evaluate_progress(profile, objectives, activities)
+                progress_percentage = float(progress.get("overall_progress_percentage", 0) or 0)
             else:
-                progress_percentage = 0
-
+                progress_percentage = 0.0
         except Exception:
-            progress_percentage = 0
+            progress_percentage = 0.0
 
-        col1, col2, col3, col4 = st.columns(4)
-
-        with col1:
-            st.metric(
-                "Documents",
-                len(st.session_state.documents)
-            )
-
-        with col2:
-
-            gaps = []
-
-            if st.session_state.skill_gap_analysis:
-                gaps = st.session_state.skill_gap_analysis.get(
-                    "skill_gaps",
-                    []
-                )
-
-            st.metric(
-                "Skill Gaps",
-                len(gaps)
-            )
-
-        with col3:
-
-            objective_areas = []
-
-            if st.session_state.learning_objectives:
-                objective_areas = (
-                    st.session_state.learning_objectives.get(
-                        "objectives",
-                        []
-                    )
-                )
-
-            st.metric(
-                "Objective Areas",
-                len(objective_areas)
-            )
-
-        with col4:
-
-            st.metric(
-                "Progress",
-                f"{progress_percentage}%"
-            )
-
-        st.divider()
-
-        st.subheader("Your Learning Journey")
+        progress_percentage = max(0.0, min(100.0, progress_percentage))
+        skill_data = st.session_state.get("skill_gap_analysis") or {}
+        objective_data = st.session_state.get("learning_objectives") or {}
+        gaps = skill_data.get("skill_gaps", []) if isinstance(skill_data, dict) else []
+        objective_areas = objective_data.get("objectives", []) if isinstance(objective_data, dict) else []
+        completed_activities = [
+            item for item in activities
+            if str(item.get("status", "")).lower() == "completed"
+        ]
+        total_minutes = sum(int(item.get("actual_minutes", 0) or 0) for item in activities)
 
         journey = [
-            (
-                "📄 Document Analysis",
-                bool(st.session_state.document_analysis)
-            ),
-            (
-                "🎯 Skill Gap Analysis",
-                bool(st.session_state.skill_gap_analysis)
-            ),
-            (
-                "📚 Learning Objectives",
-                bool(st.session_state.learning_objectives)
-            ),
-            (
-                "🔗 Recommended Resources",
-                bool(st.session_state.recommended_resources)
-            ),
-            (
-                "📅 Personalized Weekly Plan",
-                bool(st.session_state.weekly_plan)
-            ),
-            (
-                "📝 Practice & Projects",
-                bool(st.session_state.practice_projects)
-            ),
-            (
-                "📊 Progress Tracking",
-                len(activities) > 0
-            ),
-            (
-                "🔄 Adaptive Learning",
-                bool(st.session_state.weekly_plan)
-            )
+            ("📄", "Document analysis", bool(st.session_state.document_analysis), "Documents"),
+            ("🎯", "Skill gap analysis", bool(st.session_state.skill_gap_analysis), "Skill Gaps"),
+            ("🧭", "Learning objectives", bool(st.session_state.learning_objectives), "Learning Objectives"),
+            ("📚", "Recommended resources", bool(st.session_state.recommended_resources), "Resources"),
+            ("📅", "Weekly learning plan", bool(st.session_state.weekly_plan), "Weekly Plan"),
+            ("🚀", "Practice & projects", bool(st.session_state.practice_projects), "Practice & Projects"),
+            ("📈", "Progress tracking", len(activities) > 0, "Progress"),
+            ("🔄", "Adaptive learning", bool(st.session_state.weekly_plan), "Adaptive Learning"),
         ]
+        first_pending = next((i for i, item in enumerate(journey) if not item[2]), None)
+        next_step = journey[first_pending] if first_pending is not None else None
 
-        for name, completed in journey:
-            if completed:
-                st.write(f"✅ {name}")
+        student_image_path = Path(__file__).resolve().parent / "assets" / "student.png"
+        student_image_html = ""
+        if student_image_path.is_file():
+            student_image = base64.b64encode(student_image_path.read_bytes()).decode("utf-8")
+            student_image_html = (
+                f"<img src='data:image/png;base64,{student_image}' "
+                "style='width:150px;height:150px;object-fit:contain;border-radius:16px;'"
+            )
+
+        st.markdown(
+            f"<div class='edu-dashboard-hero'>"
+            f"<div style='display:flex;align-items:center;gap:18px;min-width:0;'>"
+            f"{student_image_html}"
+            f"<div class='edu-dashboard-hero-copy'>"
+            f"<div class='edu-dashboard-eyebrow'>Your learning command centre</div>"
+            f"<div class='edu-dashboard-title'>Welcome back, {learner_name} ✦</div>"
+            f"<div class='edu-dashboard-subtitle'>A little progress every day adds up. "
+            f"Keep moving towards your next career milestone.</div>"
+            f"</div></div></div>",
+            unsafe_allow_html=True
+        )
+
+        st.markdown(
+            f"""<div class="edu-target-role-card">
+                <div class="edu-target-role-label">YOUR TARGET ROLE</div>
+                <div class="edu-target-role-value">{target_role}</div>
+                <div class="edu-target-role-caption">Your personalized career destination</div>
+            </div>""",
+            unsafe_allow_html=True
+        )
+
+        st.markdown(
+            "<div class='edu-section-head'><div class='edu-section-title'>Your learning at a glance</div>"
+            "<div class='edu-section-note'>A snapshot of your current journey</div></div>",
+            unsafe_allow_html=True
+        )
+        stats = [
+            ("📄", "Documents", str(len(st.session_state.documents)), "Added to your workspace"),
+            ("🎯", "Skill gaps", str(len(gaps)), "Areas to strengthen"),
+            ("🧭", "Learning objectives", str(len(objective_areas)), "Personalized milestones"),
+            ("✨", "Overall progress", f"{progress_percentage:.0f}%", "Across your learning plan"),
+        ]
+        stat_cols = st.columns(4)
+        for col, (icon, label, value, note) in zip(stat_cols, stats):
+            with col:
+                st.markdown(
+                    f"<div class='edu-stat'><div class='edu-stat-top'><div class='edu-stat-icon'>{icon}</div>"
+                    f"<span style='color:#c3bdd2;font-size:.7rem'>●</span></div>"
+                    f"<div class='edu-stat-label'>{label}</div><div class='edu-stat-value'>{value}</div>"
+                    f"<div style='color:#a09bad;font-size:.68rem;margin-top:2px'>{note}</div></div>",
+                    unsafe_allow_html=True
+                )
+
+        st.markdown(
+            "<div class='edu-section-head'><div class='edu-section-title'>Your learning journey</div>"
+            "<div class='edu-section-note'>Eight milestones from goal to growth</div></div>",
+            unsafe_allow_html=True
+        )
+        journey_cols = st.columns(4)
+        for index, (icon, title, done, destination) in enumerate(journey):
+            status = "Completed" if done else ("Up next" if index == first_pending else "Coming up")
+            state_class = "done" if done else ("current" if index == first_pending else "")
+            with journey_cols[index % 4]:
+                st.markdown(
+                    f"<div class='edu-journey {state_class}'><div class='edu-journey-icon'>{'✓' if done else icon}</div>"
+                    f"<div class='edu-journey-title'>{title}</div><div class='edu-journey-status'>{status}</div></div>",
+                    unsafe_allow_html=True
+                )
+
+        st.markdown(
+            "<div class='edu-section-head'><div class='edu-section-title'>Your progress & focus</div>"
+            "<div class='edu-section-note'>Stay aware of what is moving forward</div></div>",
+            unsafe_allow_html=True
+        )
+        left, right = st.columns([1, 1])
+        with left:
+            st.markdown(
+                "<div class='edu-panel'><div class='edu-panel-heading'>Progress overview</div>"
+                "<div class='edu-panel-sub'>Your overall learning progress so far</div>",
+                unsafe_allow_html=True
+            )
+            st.markdown(
+                f"<div style='display:flex;align-items:baseline;gap:7px;margin:4px 0 8px'>"
+                f"<span style='font-size:2rem;font-weight:850;color:#34285f'>{progress_percentage:.0f}%</span>"
+                f"<span style='font-size:.72rem;color:#9690a5'>overall completion</span></div>",
+                unsafe_allow_html=True
+            )
+            st.progress(progress_percentage / 100)
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Activities", len(activities))
+            m2.metric("Completed", len(completed_activities))
+            m3.metric("Time invested", f"{total_minutes // 60}h {total_minutes % 60}m")
+            st.markdown("</div>", unsafe_allow_html=True)
+
+        with right:
+            st.markdown(
+                "<div class='edu-panel'><div class='edu-panel-heading'>Skills to focus on</div>"
+                "<div class='edu-panel-sub'>Your identified skill gaps, ordered by priority</div>",
+                unsafe_allow_html=True
+            )
+            if gaps:
+                for gap in gaps[:4]:
+                    skill = html_escape(str(gap.get("skill", "Skill")))
+                    priority = html_escape(str(gap.get("priority", "Medium")))
+                    st.markdown(
+                        f"<div class='edu-skill-row'><span>{skill}</span>"
+                        f"<span class='edu-pill'>{priority} priority</span></div>",
+                        unsafe_allow_html=True
+                    )
             else:
-                st.write(f"⬜ {name}")
+                st.caption("Complete skill gap analysis to see the skills you should focus on next.")
+            st.markdown("</div>", unsafe_allow_html=True)
 
-        st.divider()
+        bottom_left, bottom_right = st.columns([1, 1])
+        with bottom_left:
+            st.markdown(
+                "<div class='edu-panel' style='margin-top:15px'><div class='edu-panel-heading'>Recent activity</div>"
+                "<div class='edu-panel-sub'>Your latest recorded learning actions</div>",
+                unsafe_allow_html=True
+            )
+            if activities:
+                for item in reversed(activities[-4:]):
+                    title = html_escape(str(item.get("title", "Learning activity")))
+                    skill = html_escape(str(item.get("skill", "General learning")))
+                    status = html_escape(str(item.get("status", "Recorded")))
+                    st.markdown(
+                        f"<div class='edu-activity-row'><div class='edu-activity-title'>{title}</div>"
+                        f"<div class='edu-activity-meta'>{skill} · {status}</div></div>",
+                        unsafe_allow_html=True
+                    )
+            else:
+                st.caption("Your learning activity will appear here as you complete tasks and projects.")
+            st.markdown("</div>", unsafe_allow_html=True)
 
-        st.subheader("🚀 Quick Start")
+        with bottom_right:
+            st.markdown(
+                "<div class='edu-panel' style='margin-top:15px'><div class='edu-panel-heading'>This week's plan</div>"
+                "<div class='edu-panel-sub'>A quick look at your scheduled learning tasks</div>",
+                unsafe_allow_html=True
+            )
+            plan_data = st.session_state.get("weekly_plan") or {}
+            plan_days = plan_data.get("weekly_plan", []) if isinstance(plan_data, dict) else []
+            preview_tasks = []
+            for day in plan_days:
+                for task in day.get("tasks", []):
+                    preview_tasks.append((day.get("day", ""), task.get("skill", "Learning task")))
+                    if len(preview_tasks) >= 4:
+                        break
+                if len(preview_tasks) >= 4:
+                    break
+            if preview_tasks:
+                for day_name, skill_name in preview_tasks:
+                    st.markdown(
+                        f"<div class='edu-activity-row'><div class='edu-activity-title'>{html_escape(str(skill_name))}</div>"
+                        f"<div class='edu-activity-meta'>📅 {html_escape(str(day_name))}</div></div>",
+                        unsafe_allow_html=True
+                    )
+            else:
+                st.caption("Generate your weekly plan to see your next learning sessions here.")
+            st.markdown("</div>", unsafe_allow_html=True)
 
-        st.write(
-            "Use the sidebar to move through the journey. "
-            "For a fresh learner journey, follow this order:"
-        )
-
-        st.info(
-            "Learner Profile → Documents → Skill Gaps → "
-            "Learning Objectives → Resources → Weekly Plan → "
-            "Practice & Projects → Progress → Adaptive Learning → Reports"
-        )
-
-
-# =========================================================
-# SKILL GAPS
-# =========================================================
+        if next_step:
+            st.markdown(
+                f"<div class='edu-next'><div class='edu-next-label'>Your next milestone</div>"
+                f"<div class='edu-next-title'>{next_step[0]} &nbsp; {next_step[1]}</div>"
+                f"<div class='edu-next-copy'>Pick up where you left off and keep your learning momentum going.</div></div>",
+                unsafe_allow_html=True
+            )
+            if st.button(f"Continue to {next_step[1]} →", key="dashboard_continue"):
+                st.session_state.navigation_page = next_step[3]
+                st.rerun()
+        else:
+            st.markdown(
+                "<div class='edu-next'><div class='edu-next-label'>Milestones complete</div>"
+                "<div class='edu-next-title'>Your learning pathway is set up. Keep practising and updating your progress.</div></div>",
+                unsafe_allow_html=True
+            )
 
 elif page == "Skill Gaps":
 
-    st.header("🎯 Skill Gap Analysis")
-
-    st.markdown(
-        """
-        <div class="edu-card">
-            <div class="edu-card-title">Understand what to learn next</div>
-            <div class="edu-card-text">EduPath compares the capabilities found in your profile and documents with the skills required for your target role.</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    st.header("🎯 Dynamic Career Skill Analysis")
 
     if not st.session_state.skill_gap_analysis:
 
@@ -1039,80 +1339,95 @@ elif page == "Skill Gaps":
         result = st.session_state.skill_gap_analysis
 
         st.subheader(
-            f"Target Role: "
-            f"{result.get('target_role', '')}"
+            f"Target Role: {result.get('target_role', 'Unknown')}"
         )
 
-        gaps = result.get(
-            "skill_gaps",
-            []
-        )
+        if result.get("error"):
+            show_api_error(result["error"])
 
-        if not gaps:
+        # RECOMMENDED SKILLS
+        st.divider()
+        st.subheader("🌟 Recommended Skills")
 
-            st.success(
-                "No major skill gaps identified."
-            )
+        recommended = result.get("recommended_skills", [])
 
+        if recommended:
+            for skill in recommended:
+                st.write(f"- {skill}")
         else:
+            st.info("No recommended skills available.")
 
-            st.write(
-                f"EduPath identified **{len(gaps)} "
-                f"skill gap(s)**."
-            )
+        # EXISTING SKILLS
+        st.divider()
+        st.subheader("✅ Skills Found in Your Resume")
+
+        existing = result.get("existing_skills", [])
+
+        if existing:
+            for skill in existing:
+                st.write(f"- {skill}")
+        else:
+            st.info("No existing skills identified.")
+
+        # MISSING SKILLS
+        st.divider()
+        st.subheader("📌 Skills You Need to Learn")
+
+        missing = result.get("missing_skills", [])
+
+        if missing:
+            for skill in missing:
+                st.write(f"- {skill}")
+        else:
+            st.success("No missing skills identified.")
+
+        # PROFICIENCY GAPS
+        st.divider()
+        st.subheader("📊 Proficiency Gap Analysis")
+
+        gaps = result.get("skill_gaps", [])
+
+        if gaps:
 
             for gap in gaps:
 
-                st.markdown('<div class="edu-card">', unsafe_allow_html=True)
+                with st.expander(
+                    f"{gap.get('skill', 'Unknown Skill')} "
+                    f"— {gap.get('priority', 'Medium')} Priority"
+                ):
 
-                st.subheader(
-                    f"📌 "
-                    f"{gap.get('skill', 'Unknown Skill')}"
-                )
+                    col1, col2 = st.columns(2)
 
-                col1, col2, col3 = st.columns(3)
+                    with col1:
+                        st.write(
+                            f"**Current Level:** "
+                            f"{gap.get('current_level', 'Unknown')}"
+                        )
 
-                with col1:
+                    with col2:
+                        st.write(
+                            f"**Required Level:** "
+                            f"{gap.get('required_level', 'Unknown')}"
+                        )
+
                     st.write(
-                        f"**Current Level:** "
-                        f"{gap.get('current_level', 'Unknown')}"
+                        f"**Skill Gap:** {gap.get('gap', '')}"
                     )
 
-                with col2:
                     st.write(
-                        f"**Required Level:** "
-                        f"{gap.get('required_level', 'Unknown')}"
+                        f"**Why Important:** {gap.get('reason', '')}"
                     )
 
-                with col3:
-                    st.write(
-                        f"**Priority:** "
-                        f"{gap.get('priority', 'Unknown')}"
-                    )
+                    evidence = gap.get("evidence", [])
 
-                st.write(
-                    f"**Gap:** "
-                    f"{gap.get('gap', '')}"
-                )
+                    if evidence:
+                        st.write("**Resume Evidence:**")
 
-                st.write(
-                    f"**Why:** "
-                    f"{gap.get('reason', '')}"
-                )
+                        for item in evidence:
+                            st.write(f"- {item}")
 
-                evidence = gap.get(
-                    "evidence",
-                    []
-                )
-
-                if evidence:
-
-                    st.write("**Evidence:**")
-
-                    for item in evidence:
-                        st.write(f"- {item}")
-
-                st.markdown('</div>', unsafe_allow_html=True)
+        else:
+            st.info("No proficiency gaps identified.")
 
 
 # =========================================================
@@ -1137,6 +1452,7 @@ elif page == "Learning Objectives":
 
     else:
 
+        # GENERATE NEW OBJECTIVES
         if st.button("🎯 Generate Learning Objectives"):
 
             with st.spinner(
@@ -1150,13 +1466,15 @@ elif page == "Learning Objectives":
                     )
 
                     if objectives.get("error"):
-                        show_api_error(
-                            objectives["error"]
-                        )
+
+                        show_api_error(objectives["error"])
 
                     else:
 
-                        st.session_state.learning_objectives = (
+                        st.session_state.learning_objectives = objectives
+
+                        save_learning_objectives(
+                            st.session_state.profile,
                             objectives
                         )
 
@@ -1167,101 +1485,113 @@ elif page == "Learning Objectives":
                         save_current_results()
 
                         st.success(
-                            "Learning objectives generated!"
+                            "Learning objectives generated and saved successfully!"
                         )
 
                 except Exception as e:
+
                     show_api_error(e)
 
+        # LATEST OBJECTIVES
         if st.session_state.learning_objectives:
 
             result = st.session_state.learning_objectives
 
             st.divider()
+            st.subheader("🌟 Latest Learning Objectives")
+            st.caption("Your most recently generated objectives")
 
-            st.subheader(
-                f"Target Role: "
-                f"{result.get('target_role', '')}"
+            st.write(
+                f"**Target Role:** {result.get('target_role', '')}"
             )
 
-            objectives = result.get(
-                "objectives",
-                []
-            )
+            objectives = result.get("objectives", [])
 
             if not objectives:
-
-                st.info(
-                    "No learning objectives were generated."
-                )
+                st.info("No learning objectives were generated.")
 
             else:
-
                 for item in objectives:
-
                     st.markdown("---")
+                    st.subheader(f"📌 {item.get('skill', '')}")
+                    st.write(f"**Priority:** {item.get('priority', '')}")
+                    st.write(f"**Current Level:** {item.get('current_level', '')}")
+                    st.write(f"**Required Level:** {item.get('required_level', '')}")
 
-                    st.subheader(
-                        f"📌 {item.get('skill', '')}"
-                    )
+                    objective_list = item.get("learning_objectives", [])
 
-                    st.write(
-                        f"**Priority:** "
-                        f"{item.get('priority', '')}"
-                    )
+                    for index, objective in enumerate(objective_list, start=1):
+                        st.write(f"### Objective {index}")
+                        st.write(f"**{objective.get('objective', '')}**")
 
-                    st.write(
-                        f"**Current Level:** "
-                        f"{item.get('current_level', '')}"
-                    )
-
-                    st.write(
-                        f"**Required Level:** "
-                        f"{item.get('required_level', '')}"
-                    )
-
-                    objective_list = item.get(
-                        "learning_objectives",
-                        []
-                    )
-
-                    for index, objective in enumerate(
-                        objective_list,
-                        start=1
-                    ):
-
-                        st.write(
-                            f"### Objective {index}"
-                        )
-
-                        st.write(
-                            f"**{objective.get('objective', '')}**"
-                        )
-
-                        description = objective.get(
-                            "description",
-                            ""
-                        )
-
+                        description = objective.get("description", "")
                         if description:
                             st.write(description)
 
-                        criteria = objective.get(
-                            "success_criteria",
-                            []
-                        )
-
+                        criteria = objective.get("success_criteria", [])
                         if criteria:
-
-                            st.write(
-                                "**Success Criteria:**"
-                            )
-
+                            st.write("**Success Criteria:**")
                             for criterion in criteria:
-                                st.write(
-                                    f"- {criterion}"
-                                )
+                                st.write(f"- {criterion}")
+        else:
+            st.info(
+                "Generate learning objectives to see your latest results here."
+            )
 
+        # HISTORY
+        st.divider()
+        st.subheader("📚 Learning History")
+
+        history = list(reversed(load_objective_history()))
+
+        if history:
+            history_options = [
+                f"{item.get('generated_at', 'Unknown date')} — {item.get('target_role', 'Unknown role')}"
+                for item in history
+            ]
+
+            selected_index = st.selectbox(
+                "Select a previous generation",
+                range(len(history)),
+                format_func=lambda i: history_options[i],
+                key="objective_history_selector"
+            )
+
+            selected_record = history[selected_index]
+
+            st.write(f"**Generated:** {selected_record.get('generated_at', '')}")
+            st.write(f"**Target Role:** {selected_record.get('target_role', '')}")
+
+            previous_objectives = selected_record.get("objectives", {})
+            previous_list = previous_objectives.get("objectives", [])
+
+            with st.expander("View Previous Learning Objectives", expanded=True):
+                if not previous_list:
+                    st.info("No objectives found in this saved generation.")
+                else:
+                    for item in previous_list:
+                        st.markdown("---")
+                        st.subheader(f"📌 {item.get('skill', '')}")
+                        st.write(f"**Priority:** {item.get('priority', '')}")
+                        st.write(f"**Current Level:** {item.get('current_level', '')}")
+                        st.write(f"**Required Level:** {item.get('required_level', '')}")
+
+                        objective_list = item.get("learning_objectives", [])
+                        for index, objective in enumerate(objective_list, start=1):
+                            st.write(f"### Objective {index}")
+                            st.write(f"**{objective.get('objective', '')}**")
+
+                            description = objective.get("description", "")
+                            if description:
+                                st.write(description)
+
+                            criteria = objective.get("success_criteria", [])
+                            if criteria:
+                                st.write("**Success Criteria:**")
+                                for criterion in criteria:
+                                    st.write(f"- {criterion}")
+        else:
+            st.info("Your previous learning generations will appear here.")
 
 # =========================================================
 # RESOURCES
@@ -2656,12 +2986,6 @@ elif page == "Ask EduPath":
 # FOOTER
 # =========================================================
 
-st.sidebar.divider()
-
-st.sidebar.caption(
-    "EduPath • Personalized Learning & Skill Gap Agent"
-)
-
 
 # =========================================================
 # GLOBAL FOOTER
@@ -2671,6 +2995,3 @@ st.markdown(
     "<div class=\"edu-footer\">EduPath • Personalized learning powered by AI</div>",
     unsafe_allow_html=True
 )
-
-
-st.markdown("<div class='edu-footer'>✦ EduPath · Personalized learning, powered by AI</div>", unsafe_allow_html=True)

@@ -1,0 +1,352 @@
+{
+    "latest": {
+        "id": "20261211201553739380",
+        "generated_at": "11 December 2026, 08:15 PM",
+        "target_role": "bussiness analyst internship",
+        "profile": {
+            "career_goal": "bussiness analyst",
+            "target_role": "bussiness analyst internship",
+            "current_skills": "sql, excel(basic), jira, figma",
+            "experience": "student with academic projects\n",
+            "hours_per_week": 10,
+            "learning_preference": "Practical learning"
+        },
+        "objectives": {
+            "target_role": "bussiness analyst internship",
+            "objectives": [
+                {
+                    "skill": "Data Visualization (Power BI / Tableau)",
+                    "priority": "High",
+                    "current_level": "Unknown",
+                    "required_level": "Intermediate",
+                    "learning_objectives": [
+                        {
+                            "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+                            "description": "Learn how to connect data sources, perform basic data transformation, create visual elements, and design interactive layouts.",
+                            "success_criteria": [
+                                "Successfully import and clean a multi-table business dataset in Power BI or Tableau.",
+                                "Build dynamic visual reports featuring KPIs, bar charts, trend graphs, and interactive slicers.",
+                                "Publish an interactive dashboard demonstrating business domain insights."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "skill": "Advanced Microsoft Excel",
+                    "priority": "High",
+                    "current_level": "Beginner",
+                    "required_level": "Intermediate",
+                    "learning_objectives": [
+                        {
+                            "objective": "Apply advanced lookup, logical formulas, and data cleanup techniques in Excel",
+                            "description": "Transition from basic spreadsheet usage to implementing functions like XLOOKUP, INDEX/MATCH, IF/SUMIFS, and data cleaning routines.",
+                            "success_criteria": [
+                                "Accurately combine data from multiple worksheets using XLOOKUP and INDEX/MATCH without errors.",
+                                "Clean messy datasets using text functions (TRIM, CONCAT, LEFT/RIGHT) and Data Validation tools."
+                            ]
+                        },
+                        {
+                            "objective": "Build interactive analytical summaries using Pivot Tables and Pivot Charts",
+                            "description": "Learn to summarize raw business data into actionable reports using calculated fields, grouping, and slicers.",
+                            "success_criteria": [
+                                "Construct a fully functional Pivot Table with custom calculated fields and dynamic grouping.",
+                                "Create an executive summary dashboard using Pivot Charts and interactive slicers."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "skill": "Process Mapping & Workflow Modeling",
+                    "priority": "Medium",
+                    "current_level": "Beginner",
+                    "required_level": "Intermediate",
+                    "learning_objectives": [
+                        {
+                            "objective": "Develop standardized 'As-Is' and 'To-Be' process diagrams using BPMN standards",
+                            "description": "Gain practical experience with visual tools such as Lucidchart or Visio to document operational workflows.",
+                            "success_criteria": [
+                                "Map a current-state ('As-Is') business workflow incorporating swimlanes, events, decision points, and gateways.",
+                                "Design a future-state ('To-Be') process map highlighting workflow optimizations."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "skill": "Requirement Analysis & Documentation",
+                    "priority": "Medium",
+                    "current_level": "Beginner",
+                    "required_level": "Intermediate",
+                    "learning_objectives": [
+                        {
+                            "objective": "Draft comprehensive Business and Functional Requirement Documents (BRD / FRD)",
+                            "description": "Learn to translate business needs into structured formal documentation suitable for stakeholders and developers.",
+                            "success_criteria": [
+                                "Write a complete BRD including business context, scope, stakeholders, and functional/non-functional requirements."
+                            ]
+                        },
+                        {
+                            "objective": "Create actionable User Stories with clear Acceptance Criteria",
+                            "description": "Practice writing detailed User Stories using Jira or similar tools following standard Agile conventions.",
+                            "success_criteria": [
+                                "Author a set of 5-10 user stories following the 'As a... I want to... So that...' format.",
+                                "Define explicit Acceptance Criteria using Given-When-Then syntax for each user story."
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "skill": "SQL & Database Querying",
+                    "priority": "Low",
+                    "current_level": "Intermediate",
+                    "required_level": "Intermediate",
+                    "learning_objectives": [
+                        {
+                            "objective": "Apply advanced SQL query techniques to a real-world business analytics project",
+                            "description": "Utilize existing SQL knowledge (Joins, CTEs, Window Functions) to solve practical business problems and deliver data insights.",
+                            "success_criteria": [
+                                "Complete an end-to-end Product Analytics project answering specific business questions using CTEs and Window Functions.",
+                                "Document analytical SQL queries and summarize key findings in a clear business brief."
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "history": [
+        {
+            "id": "20261127130706293438",
+            "generated_at": "27 November 2026, 01:07 PM",
+            "target_role": "product manager internship",
+            "profile": {
+                "career_goal": "product manager",
+                "target_role": "product manager internship",
+                "current_skills": "python, sql, product skills",
+                "experience": "student with academic projects\n",
+                "hours_per_week": 10,
+                "learning_preference": "Practical learning"
+            },
+            "objectives": {
+                "target_role": "product manager internship",
+                "objectives": [
+                    {
+                        "skill": "A/B Testing & Experimentation",
+                        "priority": "High",
+                        "current_level": "Unknown",
+                        "required_level": "Beginner",
+                        "learning_objectives": [
+                            {
+                                "objective": "Understand foundational experimentation concepts and hypothesis formulation",
+                                "description": "Learn how to structure testable product hypotheses, identify primary vs. guardrail metrics, and understand statistical significance fundamentals.",
+                                "success_criteria": [
+                                    "Write 3 testable product hypotheses using the 'If [change], then [impact], because [rationale]' framework.",
+                                    "Identify primary, secondary, and guardrail metrics for a sample feature test scenario."
+                                ]
+                            },
+                            {
+                                "objective": "Design a basic product experiment plan",
+                                "description": "Create an end-to-end experiment specification for a digital product feature or workflow.",
+                                "success_criteria": [
+                                    "Produce a documented A/B test plan outlining target segment, variants (Control vs. Treatment), success metrics, and sample size requirements."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "User Research & Usability Testing",
+                        "priority": "High",
+                        "current_level": "Beginner",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Plan and conduct structured qualitative user interviews",
+                                "description": "Move beyond theoretical knowledge by drafting an unbiased interview script and gathering qualitative insights directly from target users.",
+                                "success_criteria": [
+                                    "Create a user interview guide containing at least 8 open-ended, non-leading questions.",
+                                    "Conduct 3 user interviews and synthesize findings into an affinity map or user persona update."
+                                ]
+                            },
+                            {
+                                "objective": "Execute a practical usability testing session and document findings",
+                                "description": "Design actionable usability tasks to evaluate feature intuitiveness and identify user friction.",
+                                "success_criteria": [
+                                    "Draft 3 task scenarios for a interactive prototype or live product.",
+                                    "Execute usability tests with at least 3 participants and produce a prioritized list of usability issues with severity ratings."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "Product Analytics & SQL",
+                        "priority": "Medium",
+                        "current_level": "Beginner",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Perform user funnel analysis using intermediate SQL queries",
+                                "description": "Apply SQL data analysis techniques to measure drop-off rates and completion percentages across product workflows.",
+                                "success_criteria": [
+                                    "Write valid SQL queries utilizing JOINs, GROUP BY, and aggregate functions to calculate conversion rates across a multi-step user funnel.",
+                                    "Identify the step with the highest user drop-off in a sample dataset."
+                                ]
+                            },
+                            {
+                                "objective": "Create a comprehensive product event tracking plan",
+                                "description": "Define product metrics and schema required to monitor user behavior via analytics platforms.",
+                                "success_criteria": [
+                                    "Draft an event tracking plan spreadsheet listing at least 8 core events, associated properties, and trigger conditions for a standard user flow."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "Wireframing & Prototyping",
+                        "priority": "Medium",
+                        "current_level": "Beginner",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Build interactive mid-fidelity wireframes in Figma",
+                                "description": "Translate product requirements into functional visual artifacts to clearly communicate design intent to engineering teams.",
+                                "success_criteria": [
+                                    "Design a 4 to 5 screen interactive user flow in Figma adhering to standard UI design patterns.",
+                                    "Link screens together into a clickable prototype demonstrating task completion."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "Market Research",
+                        "priority": "Low",
+                        "current_level": "Unknown",
+                        "required_level": "Beginner",
+                        "learning_objectives": [
+                            {
+                                "objective": "Perform market sizing estimations (TAM/SAM/SOM)",
+                                "description": "Learn top-down and bottom-up estimation methods to quantify business opportunities.",
+                                "success_criteria": [
+                                    "Calculate TAM, SAM, and SOM for a given product idea using explicit assumptions and documented calculations.",
+                                    "Summarize market trends and macro factors affecting the target industry."
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "id": "20261211201553739380",
+            "generated_at": "11 December 2026, 08:15 PM",
+            "target_role": "bussiness analyst internship",
+            "profile": {
+                "career_goal": "bussiness analyst",
+                "target_role": "bussiness analyst internship",
+                "current_skills": "sql, excel(basic), jira, figma",
+                "experience": "student with academic projects\n",
+                "hours_per_week": 10,
+                "learning_preference": "Practical learning"
+            },
+            "objectives": {
+                "target_role": "bussiness analyst internship",
+                "objectives": [
+                    {
+                        "skill": "Data Visualization (Power BI / Tableau)",
+                        "priority": "High",
+                        "current_level": "Unknown",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Master core concepts of data modeling and visualization in Power BI or Tableau",
+                                "description": "Learn how to connect data sources, perform basic data transformation, create visual elements, and design interactive layouts.",
+                                "success_criteria": [
+                                    "Successfully import and clean a multi-table business dataset in Power BI or Tableau.",
+                                    "Build dynamic visual reports featuring KPIs, bar charts, trend graphs, and interactive slicers.",
+                                    "Publish an interactive dashboard demonstrating business domain insights."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "Advanced Microsoft Excel",
+                        "priority": "High",
+                        "current_level": "Beginner",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Apply advanced lookup, logical formulas, and data cleanup techniques in Excel",
+                                "description": "Transition from basic spreadsheet usage to implementing functions like XLOOKUP, INDEX/MATCH, IF/SUMIFS, and data cleaning routines.",
+                                "success_criteria": [
+                                    "Accurately combine data from multiple worksheets using XLOOKUP and INDEX/MATCH without errors.",
+                                    "Clean messy datasets using text functions (TRIM, CONCAT, LEFT/RIGHT) and Data Validation tools."
+                                ]
+                            },
+                            {
+                                "objective": "Build interactive analytical summaries using Pivot Tables and Pivot Charts",
+                                "description": "Learn to summarize raw business data into actionable reports using calculated fields, grouping, and slicers.",
+                                "success_criteria": [
+                                    "Construct a fully functional Pivot Table with custom calculated fields and dynamic grouping.",
+                                    "Create an executive summary dashboard using Pivot Charts and interactive slicers."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "Process Mapping & Workflow Modeling",
+                        "priority": "Medium",
+                        "current_level": "Beginner",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Develop standardized 'As-Is' and 'To-Be' process diagrams using BPMN standards",
+                                "description": "Gain practical experience with visual tools such as Lucidchart or Visio to document operational workflows.",
+                                "success_criteria": [
+                                    "Map a current-state ('As-Is') business workflow incorporating swimlanes, events, decision points, and gateways.",
+                                    "Design a future-state ('To-Be') process map highlighting workflow optimizations."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "Requirement Analysis & Documentation",
+                        "priority": "Medium",
+                        "current_level": "Beginner",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Draft comprehensive Business and Functional Requirement Documents (BRD / FRD)",
+                                "description": "Learn to translate business needs into structured formal documentation suitable for stakeholders and developers.",
+                                "success_criteria": [
+                                    "Write a complete BRD including business context, scope, stakeholders, and functional/non-functional requirements."
+                                ]
+                            },
+                            {
+                                "objective": "Create actionable User Stories with clear Acceptance Criteria",
+                                "description": "Practice writing detailed User Stories using Jira or similar tools following standard Agile conventions.",
+                                "success_criteria": [
+                                    "Author a set of 5-10 user stories following the 'As a... I want to... So that...' format.",
+                                    "Define explicit Acceptance Criteria using Given-When-Then syntax for each user story."
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "skill": "SQL & Database Querying",
+                        "priority": "Low",
+                        "current_level": "Intermediate",
+                        "required_level": "Intermediate",
+                        "learning_objectives": [
+                            {
+                                "objective": "Apply advanced SQL query techniques to a real-world business analytics project",
+                                "description": "Utilize existing SQL knowledge (Joins, CTEs, Window Functions) to solve practical business problems and deliver data insights.",
+                                "success_criteria": [
+                                    "Complete an end-to-end Product Analytics project answering specific business questions using CTEs and Window Functions.",
+                                    "Document analytical SQL queries and summarize key findings in a clear business brief."
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

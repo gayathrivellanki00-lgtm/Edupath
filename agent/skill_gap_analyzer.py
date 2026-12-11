@@ -1,41 +1,89 @@
+
 import os
 import json
 import time
+import streamlit as st
 
 from google import genai
 from dotenv import load_dotenv
 
 
 # =========================================================
-# ENVIRONMENT
+# ENVIRONMENT CONFIGURATION
 # =========================================================
 
 load_dotenv()
 
-API_KEY = os.getenv("GEMINI_API_KEY")
 
-if not API_KEY:
-    raise ValueError("GEMINI_API_KEY is missing.")
+def get_gemini_client():
+    """
+    Supports both local development (.env)
+    and Streamlit Cloud (st.secrets).
+    """
 
-client = genai.Client(
-    api_key=API_KEY
-)
+    try:
+        api_key = st.secrets.get("GEMINI_API_KEY", "")
+    except Exception:
+        api_key = ""
+
+    if not api_key:
+        api_key = os.getenv("GEMINI_API_KEY", "")
+
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY is missing.")
+
+    return genai.Client(api_key=api_key)
 
 
 # =========================================================
-# SKILL GAP ANALYZER
+# HELPER FUNCTION
+# =========================================================
+
+def clean_list(items):
+    """Remove empty values and duplicates."""
+
+    if not isinstance(items, list):
+        return []
+
+    cleaned = []
+    seen = set()
+
+    for item in items:
+
+        if isinstance(item, dict):
+            continue
+
+        item = str(item).strip()
+
+        if item and item.lower() not in seen:
+            seen.add(item.lower())
+            cleaned.append(item)
+
+    return cleaned
+
+
+# =========================================================
+# DYNAMIC CAREER SKILL ANALYZER
 # =========================================================
 
 def analyze_skill_gaps(profile, document_analysis):
 
+    profile = profile if isinstance(profile, dict) else {}
+
+    document_analysis = (
+        document_analysis
+        if isinstance(document_analysis, dict)
+        else {}
+    )
+
     # -----------------------------------------------------
-    # Get explicitly provided target role
+    # GET SELECTED CAREER ROLE
     # -----------------------------------------------------
 
     provided_role = (
-        profile.get("target_role", "")
-        if isinstance(profile, dict)
-        else ""
+        profile.get("target_role")
+        or profile.get("career_goal")
+        or ""
     )
 
     provided_role = (
@@ -44,92 +92,49 @@ def analyze_skill_gaps(profile, document_analysis):
         else ""
     )
 
-
     # -----------------------------------------------------
-    # Determine whether role must be inferred
+    # DETERMINE TARGET ROLE
     # -----------------------------------------------------
 
     if provided_role:
 
         role_instruction = f"""
-The learner has explicitly selected this target role:
+The learner selected this career goal:
 
 {provided_role}
 
-IMPORTANT:
-Use this target role.
-Do NOT replace it with another role.
+Use this exact career goal as the target role.
+Do not replace it with an unrelated career.
 """
 
     else:
 
         role_instruction = """
-The learner has NOT explicitly provided a target role.
+No target role was explicitly selected.
 
-You MUST infer the most likely target role from the
-resume evidence.
+Infer the most suitable career role using the
+learner's actual resume evidence.
 
-Use ONLY evidence from:
-- skills
-- tools
-- projects
-- experience
-- certifications
-- summary
+Do not automatically select Product Manager.
 
-Do NOT assume Product Manager.
-
-For example:
-
-If the resume contains evidence such as:
-Python, Java, C++, JavaScript, React, Node.js,
-APIs, Git, software development projects,
-data structures, algorithms, backend development
-→ a Software Developer / Software Engineer role
-may be appropriate.
-
-If the resume contains:
-SQL, Excel, Power BI, Tableau, Python,
-data visualization, dashboards, analytics
-→ a Data Analyst role may be appropriate.
-
-If the resume contains:
-machine learning, deep learning, TensorFlow,
-PyTorch, NLP, computer vision, model development
-→ an ML/AI Engineer role may be appropriate.
-
-If the resume contains:
-product strategy, user research, product discovery,
-roadmaps, PRDs, product analytics
-→ a Product Manager role may be appropriate.
-
-If the resume contains:
-Figma, wireframes, prototypes, usability testing,
-user experience, interaction design
-→ a UI/UX Designer role may be appropriate.
-
-Choose the role that is best supported by the
-actual resume evidence.
-
-Never default to Product Manager simply because
-EduPath is a product-management project.
+If the resume does not provide enough evidence,
+return "Unknown" as the target role.
 """
 
-
     # -----------------------------------------------------
-    # Build prompt
+    # BUILD AI PROMPT
     # -----------------------------------------------------
 
     prompt = f"""
-You are the Skill Gap Analysis component of EduPath,
-an adaptive career learning agent.
+You are EduPath, an AI-powered career skill recommendation
+and skill gap analysis system.
 
-Your task is to analyze a learner's resume and identify
-the meaningful skills they need to develop for their
-most relevant target career role.
+Your task is to dynamically identify the skills required
+for the learner's target career and compare them with
+the learner's resume.
 
 =========================================================
-ROLE DETERMINATION
+TARGET ROLE
 =========================================================
 
 {role_instruction}
@@ -141,133 +146,122 @@ LEARNER PROFILE
 {json.dumps(profile, indent=2)}
 
 =========================================================
-DOCUMENT ANALYSIS
+RESUME ANALYSIS
 =========================================================
 
 {json.dumps(document_analysis, indent=2)}
 
 =========================================================
-IMPORTANT RESUME-GROUNDING RULES
+1. RECOMMENDED SKILLS
 =========================================================
 
-1. The uploaded resume is the primary source of truth.
+Generate approximately 8 to 15 important skills required
+for the identified target role.
 
-2. Do NOT assume the learner is a Product Manager.
+IMPORTANT:
 
-3. Do NOT use generic Product Management skills unless
-   the resume/target role actually indicates Product
-   Management.
+- Generate skills dynamically based on the target role.
+- Use relevant industry knowledge.
+- Do not use a fixed career-to-skills mapping.
+- Do not assume every learner wants Product Management.
+- Include technical and non-technical skills where relevant.
+- Include foundational and role-specific skills.
+- Avoid unrelated or unnecessary skills.
+- Do not generate skills simply to increase the list size.
 
-4. Do NOT invent skills that are not supported by the
-   resume.
-
-5. Existing skills must come from the document analysis.
-
-6. Projects and experience can be used as evidence
-   when determining current skill level.
-
-7. If the resume contains software-development evidence,
-   generate software-development-related skill gaps.
-
-8. If the resume contains data-analysis evidence,
-   generate data-analysis-related skill gaps.
-
-9. If the resume contains AI/ML evidence, generate
-   AI/ML-related skill gaps.
-
-10. If the resume contains UX/design evidence, generate
-    UX/design-related skill gaps.
-
-11. Skill gaps must be relevant to the inferred or
-    explicitly selected target role.
-
-12. Do not create gaps simply to make the list longer.
+The recommended skills must be relevant to the actual
+target career, even if it is an uncommon career.
 
 =========================================================
-CURRENT LEVEL
+2. EXISTING SKILLS
+=========================================================
+
+Identify skills supported by the uploaded resume.
+
+Use the resume analysis as the source of truth.
+
+You may consider:
+
+- Skills
+- Tools
+- Projects
+- Experience
+- Certifications
+- Evidence
+
+Do not claim that the learner knows a skill without
+supporting resume evidence.
+
+=========================================================
+3. MISSING SKILLS
+=========================================================
+
+Compare recommended skills with existing resume skills.
+
+Identify recommended skills that are not demonstrated
+in the resume.
+
+IMPORTANT:
+
+- Consider equivalent skill names and common variations.
+- Do not mark a skill missing if the resume clearly
+  demonstrates an equivalent skill.
+- Do not invent existing skills.
+- A tool mentioned in the resume does not automatically
+  prove proficiency in every feature of that tool.
+
+=========================================================
+4. PROFICIENCY GAPS
+=========================================================
+
+Identify important skills where the learner already has
+some evidence but needs further development.
+
+Use only these current levels:
+
+Beginner
+Intermediate
+Advanced
+Unknown
+
+Use only these required levels:
+
+Beginner
+Intermediate
+Advanced
+
+For a missing skill, current_level should be "Unknown".
+
+For an existing skill, estimate its level from the
+actual resume evidence.
+
+Return approximately 3 to 6 important development gaps.
+
+=========================================================
+5. PRIORITY
 =========================================================
 
 Use only:
 
-"Beginner"
-"Intermediate"
-"Advanced"
-"Unknown"
+High
+Medium
+Low
 
-Estimate the current level using evidence from the
-resume.
-
-For example:
-
-If Python appears in multiple projects and experience,
-the learner may be Intermediate rather than Beginner.
-
-If a skill is not supported by the resume, use
-"Unknown" rather than pretending the learner has it.
+Prioritize skills based on their importance to the
+target role.
 
 =========================================================
-REQUIRED LEVEL
+6. EVIDENCE
 =========================================================
 
-Use only:
+Evidence must come from the actual resume analysis.
 
-"Beginner"
-"Intermediate"
-"Advanced"
+Never invent projects, experience, or achievements.
 
-Choose a realistic level for the target role.
+For missing skills, use an empty evidence array.
 
 =========================================================
-GAP
-=========================================================
-
-The "gap" field should describe what the learner needs
-to improve.
-
-Example:
-
-"Needs stronger backend API development"
-
-NOT:
-
-"18%"
-
-=========================================================
-PRIORITY
-=========================================================
-
-Use only:
-
-"High"
-"Medium"
-"Low"
-
-=========================================================
-EVIDENCE
-=========================================================
-
-Evidence must come from the resume.
-
-Examples:
-
-"Built a React web application"
-"Used Python for data analysis"
-"Worked with SQL databases"
-
-Do NOT create fake evidence.
-
-=========================================================
-NUMBER OF GAPS
-=========================================================
-
-Return approximately 3 to 6 meaningful skill gaps.
-
-Do not list every possible skill required by the role.
-
-Focus on the most important development areas.
-
-=========================================================
-OUTPUT
+OUTPUT FORMAT
 =========================================================
 
 Return ONLY valid JSON.
@@ -276,6 +270,9 @@ Use exactly this structure:
 
 {{
     "target_role": "",
+    "recommended_skills": [],
+    "existing_skills": [],
+    "missing_skills": [],
     "skill_gaps": [
         {{
             "skill": "",
@@ -290,10 +287,9 @@ Use exactly this structure:
 }}
 """
 
-
-    # =====================================================
+    # -----------------------------------------------------
     # GEMINI REQUEST WITH RETRIES
-    # =====================================================
+    # -----------------------------------------------------
 
     max_retries = 3
 
@@ -301,86 +297,155 @@ Use exactly this structure:
 
         try:
 
+            client = get_gemini_client()
+
             response = client.models.generate_content(
-
                 model="gemini-3.6-flash",
-
                 contents=prompt,
-
                 config={
                     "response_mime_type": "application/json"
                 }
-
             )
 
+            if not response.text:
+                raise ValueError(
+                    "Gemini returned an empty response."
+                )
 
-            text = response.text.strip()
+            response_text = response.text.strip()
 
+            # ---------------------------------------------
+            # REMOVE ACCIDENTAL MARKDOWN FENCES
+            # ---------------------------------------------
 
-            # -------------------------------------------------
-            # Remove accidental markdown fences
-            # -------------------------------------------------
+            if response_text.startswith("```json"):
+                response_text = response_text[7:]
 
-            if text.startswith("```json"):
+            elif response_text.startswith("```"):
+                response_text = response_text[3:]
 
-                text = text[7:]
+            if response_text.endswith("```"):
+                response_text = response_text[:-3]
 
+            response_text = response_text.strip()
 
-            elif text.startswith("```"):
+            # ---------------------------------------------
+            # PARSE JSON
+            # ---------------------------------------------
 
-                text = text[3:]
-
-
-            if text.endswith("```"):
-
-                text = text[:-3]
-
-
-            text = text.strip()
-
-
-            # -------------------------------------------------
-            # Parse JSON
-            # -------------------------------------------------
-
-            result = json.loads(text)
-
-
-            # -------------------------------------------------
-            # Safety validation
-            # -------------------------------------------------
+            result = json.loads(response_text)
 
             if not isinstance(result, dict):
+                raise ValueError("Invalid AI response.")
 
-                raise ValueError(
-                    "Skill gap analyzer returned invalid JSON."
-                )
+            # ---------------------------------------------
+            # ENSURE REQUIRED FIELDS
+            # ---------------------------------------------
 
+            required_fields = {
+                "target_role": "Unknown",
+                "recommended_skills": [],
+                "existing_skills": [],
+                "missing_skills": [],
+                "skill_gaps": []
+            }
 
-            if "target_role" not in result:
+            for field, default in required_fields.items():
 
-                result["target_role"] = (
-                    provided_role
-                    if provided_role
-                    else "Unknown"
-                )
+                if field not in result:
+                    result[field] = default
 
+            # ---------------------------------------------
+            # VALIDATE TARGET ROLE
+            # ---------------------------------------------
 
-            if "skill_gaps" not in result:
+            if not isinstance(result["target_role"], str):
+                result["target_role"] = "Unknown"
 
+            if provided_role:
+                result["target_role"] = provided_role
+
+            # ---------------------------------------------
+            # CLEAN SKILL LISTS
+            # ---------------------------------------------
+
+            for field in [
+                "recommended_skills",
+                "existing_skills",
+                "missing_skills"
+            ]:
+
+                result[field] = clean_list(result[field])
+
+            # ---------------------------------------------
+            # VALIDATE SKILL GAPS
+            # ---------------------------------------------
+
+            if not isinstance(result["skill_gaps"], list):
                 result["skill_gaps"] = []
 
+            valid_gaps = []
 
-            if not isinstance(
-                result["skill_gaps"],
-                list
-            ):
+            allowed_current_levels = {
+                "Beginner",
+                "Intermediate",
+                "Advanced",
+                "Unknown"
+            }
 
-                result["skill_gaps"] = []
+            allowed_required_levels = {
+                "Beginner",
+                "Intermediate",
+                "Advanced"
+            }
 
+            allowed_priorities = {
+                "High",
+                "Medium",
+                "Low"
+            }
+
+            for gap in result["skill_gaps"]:
+
+                if not isinstance(gap, dict):
+                    continue
+
+                current_level = str(
+                    gap.get("current_level", "Unknown")
+                )
+
+                required_level = str(
+                    gap.get("required_level", "Beginner")
+                )
+
+                priority = str(
+                    gap.get("priority", "Medium")
+                )
+
+                if current_level not in allowed_current_levels:
+                    current_level = "Unknown"
+
+                if required_level not in allowed_required_levels:
+                    required_level = "Beginner"
+
+                if priority not in allowed_priorities:
+                    priority = "Medium"
+
+                valid_gaps.append({
+                    "skill": str(gap.get("skill", "")),
+                    "current_level": current_level,
+                    "required_level": required_level,
+                    "gap": str(gap.get("gap", "")),
+                    "priority": priority,
+                    "reason": str(gap.get("reason", "")),
+                    "evidence": clean_list(
+                        gap.get("evidence", [])
+                    )
+                })
+
+            result["skill_gaps"] = valid_gaps
 
             return result
-
 
         except Exception as e:
 
@@ -388,7 +453,6 @@ Use exactly this structure:
                 f"Skill gap analyzer attempt "
                 f"{attempt + 1} failed: {e}"
             )
-
 
             if attempt < max_retries - 1:
 
@@ -400,7 +464,6 @@ Use exactly this structure:
 
                 time.sleep(wait_time)
 
-
             else:
 
                 print(
@@ -408,17 +471,13 @@ Use exactly this structure:
                     "after all retries."
                 )
 
-
                 return {
-
                     "target_role": (
-                        provided_role
-                        if provided_role
-                        else "Unknown"
+                        provided_role or "Unknown"
                     ),
-
+                    "recommended_skills": [],
+                    "existing_skills": [],
+                    "missing_skills": [],
                     "skill_gaps": [],
-
                     "error": str(e)
-
                 }
