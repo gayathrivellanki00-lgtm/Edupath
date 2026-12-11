@@ -24,7 +24,7 @@ import {
   Lightbulb,
 } from "lucide-react";
 
-const API_URL = "http://localhost:8000";
+const API_URL = "https://edupath-2-195z.onrender.com";
 
 /* =========================================================
    API FUNCTIONS
