@@ -29,9 +29,11 @@ from agent.progress_report_generator import generate_progress_report
 from agent.learning_chat_assistant import ask_edupath
 
 from edupath_storage import (
+    configure_storage,
     save_results,
     load_results,
-    results_exist
+    results_exist,
+    delete_results
 )
 from supabase import create_client
 import os
@@ -422,8 +424,22 @@ def load_saved_results_into_session():
     )
 
     st.session_state.saved_results_loaded = True
+st.write("Auth user type:", type(st.session_state.get("auth_user")))
+st.write("Auth user data:", st.session_state.get("auth_user"))
+auth_user = st.session_state.get("auth_user")
 
+if isinstance(auth_user, dict):
+    current_user_id = auth_user.get("id")
+else:
+    current_user_id = getattr(auth_user, "id", None)
 
+if not current_user_id:
+    st.error("User ID not found. Please log in again.")
+    st.stop()
+configure_storage(supabase, current_user_id)
+st.write("DEBUG: Supabase client exists:", supabase is not None)
+st.write("DEBUG: Current user ID:", current_user_id)
+st.write("DEBUG: Storage configured:", current_user_id is not None)
 if not st.session_state.saved_results_loaded:
     load_saved_results_into_session()
 
@@ -509,23 +525,47 @@ def get_app_redirect_url():
     return "https://my-edupath-app.streamlit.app"
 
 
+
 # Exchange the one-time authorization code before rendering the login screen.
 oauth_code = st.query_params.get("code")
+st.write("DEBUG: OAuth callback reached")
+st.write("DEBUG: Authorization code received:", bool(oauth_code))
+
 if oauth_code and supabase is not None:
     try:
         oauth_response = supabase.auth.exchange_code_for_session(
             {"auth_code": oauth_code}
-)
+        )
+
+        # Temporary OAuth debugging
+        st.write("OAuth response type:", type(oauth_response).__name__)
+
+        oauth_session = getattr(oauth_response, "session", None)
+        oauth_user = getattr(oauth_response, "user", None)
+
+        st.write("Session received:", oauth_session is not None)
+        st.write("User received:", oauth_user is not None)
+
+        if oauth_user is not None:
+            st.write("User object type:", type(oauth_user).__name__)
+            st.write(
+                "User ID available:",
+                bool(getattr(oauth_user, "id", None))
+            )
+
         if save_auth_session(oauth_response):
             st.query_params.clear()
             st.rerun()
         else:
             st.error("Google sign-in did not return a valid session.")
+
     except Exception as auth_error:
         import traceback
         traceback.print_exc()
         st.error(f"Google authentication failed: {auth_error}")
         st.query_params.clear()
+
+# Restore the Supabase session when Streamlit reruns.
 
 # Restore the Supabase session when Streamlit reruns.
 if (
@@ -538,17 +578,25 @@ if (
             st.session_state["access_token"],
             st.session_state["refresh_token"]
         )
+
         restored_user = getattr(restored, "user", None)
+
         if restored_user is not None:
             st.session_state["auth_user"] = restored_user
-        elif not st.session_state.get("auth_user"):
+        else:
             user_response = supabase.auth.get_user()
-            st.session_state["auth_user"] = getattr(user_response, "user", None)
-    except Exception:
+            restored_user = getattr(user_response, "user", None)
+
+            if restored_user is not None:
+                st.session_state["auth_user"] = restored_user
+
+    except Exception as auth_error:
+        st.error(f"Session restoration failed: {auth_error}")
+
         for auth_key in ("auth_user", "access_token", "refresh_token"):
             st.session_state.pop(auth_key, None)
 
-# Authentication screen.
+#Authentication screen.
 if not st.session_state.get("auth_user"):
     st.title("🎓 EduPath")
     st.subheader("Welcome to your personalized learning journey!")
@@ -566,7 +614,7 @@ if not st.session_state.get("auth_user"):
         st.markdown("#### Continue with your account")
         st.caption(
             "Google OAuth must be enabled in Supabase, and your Supabase "
-            "Auth URL settings must allow this app's redirect URL."
+            "Auth URL#  settings must allow this app's redirect URL."
         )
 
         try:
@@ -680,7 +728,28 @@ if not st.session_state.get("auth_user"):
 
     st.stop()
 
+# =========================================================
+# CONFIGURE USER-SPECIFIC SUPABASE STORAGE
+# =========================================================
 
+# Get logged-in user
+auth_user = st.session_state.get("auth_user")
+
+if isinstance(auth_user, dict):
+    current_user_id = auth_user.get("id")
+else:
+    current_user_id = getattr(auth_user, "id", None)
+
+if not current_user_id:
+    st.error("Could not identify the logged-in user.")
+    st.stop()
+
+# Configure storage
+configure_storage(supabase, current_user_id)
+
+# Load saved results
+if not st.session_state.saved_results_loaded:
+    load_saved_results_into_session()
 # =========================================================
 # LOGOUT
 # =========================================================
