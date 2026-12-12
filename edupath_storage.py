@@ -1,77 +1,107 @@
-import json
-import os
+
+"""
+EduPath: User-specific Supabase storage.
+
+Each authenticated user has their own learning results.
+"""
+
+supabase_client = None
+current_user_id = None
 
 
-RESULT_FILE = "edupath_results.json"
+def configure_storage(client, user_id):
+    """Connect storage to the currently authenticated user."""
+
+    global supabase_client, current_user_id
+
+    if client is None or not user_id:
+        raise ValueError("Supabase client or user ID is missing.")
+
+    supabase_client = client
+    current_user_id = str(user_id)
+
+
+def _check_storage():
+    if supabase_client is None or current_user_id is None:
+        raise RuntimeError("EduPath storage has not been configured.")
+
+
+def _get_latest_record():
+    _check_storage()
+
+    response = (
+        supabase_client
+        .table("edupath_results")
+        .select("id, results")
+        .eq("user_id", current_user_id)
+        .order("created_at", desc=True)
+        .limit(1)
+        .execute()
+    )
+
+    records = response.data or []
+
+    return records[0] if records else None
 
 
 def save_results(results):
-    """
-    Save EduPath results to a JSON file.
-    """
+    """Save results only for the currently logged-in user."""
 
-    with open(
-        RESULT_FILE,
-        "w",
-        encoding="utf-8"
-    ) as file:
+    _check_storage()
 
-        json.dump(
-            results,
-            file,
-            indent=2,
-            ensure_ascii=False
+    record = _get_latest_record()
+
+    if record:
+        response = (
+            supabase_client
+            .table("edupath_results")
+            .update({"results": results})
+            .eq("id", record["id"])
+            .eq("user_id", current_user_id)
+            .execute()
+        )
+    else:
+        response = (
+            supabase_client
+            .table("edupath_results")
+            .insert({
+                "user_id": current_user_id,
+                "results": results
+            })
+            .execute()
         )
 
-    return True
+    return bool(response.data)
 
 
 def load_results():
-    """
-    Load previously saved EduPath results.
+    """Load only the current user's saved results."""
 
-    Returns None if the file does not exist
-    or cannot be read.
-    """
+    record = _get_latest_record()
 
-    if not os.path.exists(RESULT_FILE):
+    if not record:
         return None
 
-    try:
-
-        with open(
-            RESULT_FILE,
-            "r",
-            encoding="utf-8"
-        ) as file:
-
-            return json.load(file)
-
-    except (
-        json.JSONDecodeError,
-        OSError
-    ):
-
-        return None
+    return record.get("results")
 
 
 def results_exist():
-    """
-    Check whether saved results exist.
-    """
+    """Check whether the current user has saved results."""
 
-    return os.path.exists(RESULT_FILE)
+    return _get_latest_record() is not None
 
 
 def delete_results():
-    """
-    Delete saved EduPath results.
-    """
+    """Delete only the current user's saved results."""
 
-    if os.path.exists(RESULT_FILE):
+    _check_storage()
 
-        os.remove(RESULT_FILE)
+    response = (
+        supabase_client
+        .table("edupath_results")
+        .delete()
+        .eq("user_id", current_user_id)
+        .execute()
+    )
 
-        return True
-
-    return False
+    return True
