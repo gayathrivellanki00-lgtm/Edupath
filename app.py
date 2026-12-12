@@ -450,6 +450,9 @@ PAGES = [
 if "navigation_page" not in st.session_state:
     st.session_state.navigation_page = "Dashboard"
 
+if "pending_page" in st.session_state:
+    st.session_state.navigation_page = st.session_state.pop("pending_page")
+
 # Sidebar brand — keep the HTML as one continuous block so Streamlit
 # does not interpret fragments as literal Markdown/code.
 st.sidebar.markdown(
@@ -1152,7 +1155,7 @@ elif page == "Dashboard":
             unsafe_allow_html=True
         )
         if st.button("Create my learning profile →", key="dashboard_create_profile"):
-            st.session_state.navigation_page = "Learner Profile"
+            st.session_state.pending_page = "Learner Profile"
             st.rerun()
     else:
         learner_name = html_escape(str(profile.get("name") or profile.get("learner_name") or "Learner"))
@@ -1361,7 +1364,7 @@ elif page == "Dashboard":
                 unsafe_allow_html=True
             )
             if st.button(f"Continue to {next_step[1]} →", key="dashboard_continue"):
-                st.session_state.navigation_page = next_step[3]
+                st.session_state.pending_page = next_step[3]
                 st.rerun()
         else:
             st.markdown(
