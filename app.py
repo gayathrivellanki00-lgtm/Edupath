@@ -87,7 +87,6 @@ def get_supabase_client(url, key):
     return create_client(url, key) if url and key else None
 
 supabase = get_supabase_client(SUPABASE_URL, SUPABASE_KEY)
-
 # =========================================================
 # EDUPATH 2.0 — UI / UX DESIGN SYSTEM
 # =========================================================
@@ -424,26 +423,6 @@ def load_saved_results_into_session():
     )
 
     st.session_state.saved_results_loaded = True
-st.write("Auth user type:", type(st.session_state.get("auth_user")))
-st.write("Auth user data:", st.session_state.get("auth_user"))
-auth_user = st.session_state.get("auth_user")
-
-if isinstance(auth_user, dict):
-    current_user_id = auth_user.get("id")
-else:
-    current_user_id = getattr(auth_user, "id", None)
-
-if not current_user_id:
-    st.error("User ID not found. Please log in again.")
-    st.stop()
-configure_storage(supabase, current_user_id)
-st.write("DEBUG: Supabase client exists:", supabase is not None)
-st.write("DEBUG: Current user ID:", current_user_id)
-st.write("DEBUG: Storage configured:", current_user_id is not None)
-if not st.session_state.saved_results_loaded:
-    load_saved_results_into_session()
-
-
 # =========================================================
 # TOP NAVIGATION
 # ========================================================
