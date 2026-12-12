@@ -507,8 +507,7 @@ def get_app_redirect_url():
 
 # Exchange the one-time authorization code before rendering the login screen.
 oauth_code = st.query_params.get("code")
-st.write("DEBUG: OAuth callback reached")
-st.write("DEBUG: Authorization code received:", bool(oauth_code))
+
 
 if oauth_code and supabase is not None:
     try:
