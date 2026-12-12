@@ -2,13 +2,8 @@ import streamlit as st
 from urllib.parse import urlparse, parse_qs
 import base64
 import traceback
-import copy
 from pathlib import Path
-from google import genai
 from html import escape as html_escape
-from supabase_auth import SyncSupportedStorage
-from supabase import ClientOptions
-from edupath_storage import configure_storage
 from utils.objective_storage import (
     save_learning_objectives,
     load_objective_history
@@ -34,7 +29,6 @@ from agent.progress_report_generator import generate_progress_report
 from agent.learning_chat_assistant import ask_edupath
 
 from edupath_storage import (
-    configure_storage,
     save_results,
     load_results,
     results_exist
@@ -82,81 +76,15 @@ def get_setting(name):
         return None
 
 
-
-# =========================================================
-# SUPABASE CONFIGURATION
-# =========================================================
-
-def get_setting(name):
-    value = os.getenv(name)
-
-    if value:
-        return value
-
-    try:
-        return st.secrets.get(name)
-    except Exception:
-        return None
-
-
 SUPABASE_URL = get_setting("SUPABASE_URL")
 SUPABASE_KEY = get_setting("SUPABASE_KEY")
 
-
-
-class StreamlitAuthStorage(SyncSupportedStorage):
-    """Persist Supabase PKCE data in the Streamlit session."""
-
-    def get_item(self, key: str):
-        return st.session_state.get(
-            f"_edupath_auth_{key}"
-        )
-
-    def set_item(self, key: str, value: str):
-        st.session_state[f"_edupath_auth_{key}"] = value
-
-    def remove_item(self, key: str):
-        st.session_state.pop(
-            f"_edupath_auth_{key}",
-            None
-        )
-
-
+@st.cache_resource
 def get_supabase_client(url, key):
-    if not url or not key:
-        return None
-
-    client_key = "_edupath_supabase_client"
-
-    if client_key not in st.session_state:
-        auth_storage = StreamlitAuthStorage()
-
-        st.session_state[client_key] = create_client(
-            url,
-            key,
-            options=ClientOptions(
-                flow_type="pkce",
-                storage=auth_storage
-            )
-        )
-
-    return st.session_state[client_key]
-
+    """Create one reusable Supabase client for the Streamlit process."""
+    return create_client(url, key) if url and key else None
 
 supabase = get_supabase_client(SUPABASE_URL, SUPABASE_KEY)
-
-def initialize_edupath_storage():
-    """Configure storage for the authenticated user."""
-
-    user_id = st.session_state.get("user_id")
-
-    if not supabase or not user_id:
-        return False
-
-    configure_storage(supabase, user_id)
-
-    return True
-
 
 # =========================================================
 # EDUPATH 2.0 — UI / UX DESIGN SYSTEM
@@ -493,15 +421,12 @@ def load_saved_results_into_session():
         "practice_projects"
     )
 
+    st.session_state.saved_results_loaded = True
 
 
 if not st.session_state.saved_results_loaded:
+    load_saved_results_into_session()
 
-    if initialize_edupath_storage():
-
-        load_saved_results_into_session()
-
-        st.session_state.saved_results_loaded = True
 
 # =========================================================
 # TOP NAVIGATION
@@ -546,58 +471,25 @@ st.sidebar.markdown(
 # EDUPATH AUTHENTICATION
 # =========================================================
 
-
-# =========================================================
-# EDUPATH AUTHENTICATION
-# =========================================================
-
-
-
 def save_auth_session(auth_response):
-    """Save authenticated user and session tokens."""
-
+    """Store the authenticated user and tokens in Streamlit session state."""
     session = getattr(auth_response, "session", None)
     user = getattr(auth_response, "user", None)
-
-    if isinstance(auth_response, dict):
-        session = auth_response.get("session", session)
-        user = auth_response.get("user", user)
-
-    if session and not user:
-        if isinstance(session, dict):
-            user = session.get("user")
-        else:
-            user = getattr(session, "user", None)
 
     if not session or not user:
         return False
 
-    if isinstance(user, dict):
-        user_id = user.get("id")
-    else:
-        user_id = getattr(user, "id", None)
-
-    if isinstance(session, dict):
-        access_token = session.get("access_token")
-        refresh_token = session.get("refresh_token")
-    else:
-        access_token = getattr(session, "access_token", None)
-        refresh_token = getattr(session, "refresh_token", None)
-
-    if not user_id or not access_token or not refresh_token:
-        return False
-
     st.session_state["auth_user"] = user
-    st.session_state["user_id"] = user_id
-    st.session_state["access_token"] = access_token
-    st.session_state["refresh_token"] = refresh_token
-    st.session_state["_edupath_session_restored"] = True
-
+    st.session_state["access_token"] = session.access_token
+    st.session_state["refresh_token"] = session.refresh_token
     return True
 
-def get_app_redirect_url():
-    """Return the deployed application's redirect URL."""
 
+def get_app_redirect_url():
+    """
+    URL to which Supabase should return after Google OAuth.
+    Set EDUPATH_REDIRECT_URL to the deployed Streamlit app URL in production.
+    """
     configured_url = (
         get_setting("EDUPATH_REDIRECT_URL")
         or get_setting("APP_URL")
@@ -608,308 +500,162 @@ def get_app_redirect_url():
 
     try:
         current_url = st.context.url
-  
         if current_url:
             parsed = urlparse(current_url)
             return f"{parsed.scheme}://{parsed.netloc}"
-
     except Exception:
         pass
 
     return "https://my-edupath-app.streamlit.app"
 
 
-# ---------------------------------------------------------
-# GOOGLE OAUTH CALLBACK
-# ---------------------------------------------------------
-
+# Exchange the one-time authorization code before rendering the login screen.
 oauth_code = st.query_params.get("code")
-
 if oauth_code and supabase is not None:
-
     try:
         oauth_response = supabase.auth.exchange_code_for_session(
             {"auth_code": oauth_code}
-        )
-
+)
         if save_auth_session(oauth_response):
-
-            st.session_state.pop("google_oauth_url", None)
             st.query_params.clear()
-
-            st.success("Google login successful!")
-
             st.rerun()
-
         else:
             st.error("Google sign-in did not return a valid session.")
-
     except Exception as auth_error:
-
+        import traceback
         traceback.print_exc()
-
-        st.session_state.pop("google_oauth_url", None)
+        st.error(f"Google authentication failed: {auth_error}")
         st.query_params.clear()
 
-        st.error(
-            f"Google authentication failed: {auth_error}"
-        )
-
-        st.session_state.pop("google_oauth_url", None)
-        st.query_params.clear()
-
-
-# ---------------------------------------------------------
-# RESTORE EXISTING SESSION
-# ---------------------------------------------------------
-
+# Restore the Supabase session when Streamlit reruns.
 if (
     supabase is not None
     and st.session_state.get("access_token")
     and st.session_state.get("refresh_token")
-    and not st.session_state.get("_edupath_session_restored")
 ):
-
     try:
-
         restored = supabase.auth.set_session(
             st.session_state["access_token"],
             st.session_state["refresh_token"]
         )
-
-        if not save_auth_session(restored):
-
+        restored_user = getattr(restored, "user", None)
+        if restored_user is not None:
+            st.session_state["auth_user"] = restored_user
+        elif not st.session_state.get("auth_user"):
             user_response = supabase.auth.get_user()
+            st.session_state["auth_user"] = getattr(user_response, "user", None)
+    except Exception:
+        for auth_key in ("auth_user", "access_token", "refresh_token"):
+            st.session_state.pop(auth_key, None)
 
-            restored_user = getattr(
-                user_response,
-                "user",
-                None
-            )
-
-            if restored_user:
-
-                st.session_state["auth_user"] = restored_user
-                st.session_state["_edupath_session_restored"] = True
-
-            else:
-                raise Exception("Could not restore authenticated user.")
-
-    except Exception as restore_error:
-
-        traceback.print_exc()
-
-        for key in (
-            "auth_user",
-            "access_token",
-            "refresh_token",
-            "_edupath_session_restored"
-        ):
-            st.session_state.pop(key, None)
-
-
-# ---------------------------------------------------------
-# LOGIN SCREEN
-# ---------------------------------------------------------
-
+# Authentication screen.
 if not st.session_state.get("auth_user"):
-
     st.title("🎓 EduPath")
-
-    st.subheader(
-        "Welcome to your personalized learning journey!"
-    )
+    st.subheader("Welcome to your personalized learning journey!")
 
     if supabase is None:
-
         st.error(
-            "Supabase is not configured. "
-            "Check SUPABASE_URL and SUPABASE_KEY."
+            "Supabase is not configured. Add SUPABASE_URL and SUPABASE_KEY "
+            "to your environment or Streamlit secrets, then restart EduPath."
         )
-
         st.stop()
 
-    login_tab, signup_tab = st.tabs(
-        ["Login", "Sign Up"]
-    )
-
-    # -----------------------------------------------------
-    # LOGIN
-    # -----------------------------------------------------
+    login_tab, signup_tab = st.tabs(["Login", "Sign Up"])
 
     with login_tab:
-
         st.markdown("#### Continue with your account")
-
         st.caption(
-            "Sign in using Google or your email address."
+            "Google OAuth must be enabled in Supabase, and your Supabase "
+            "Auth URL settings must allow this app's redirect URL."
         )
 
-        # Generate OAuth URL only when the user clicks.
-        if st.button(
-            "Continue with Google",
-            key="start_google_login",
-            use_container_width=True
-        ):
-
-            try:
-
-                oauth_response = supabase.auth.sign_in_with_oauth({
-                    "provider": "google",
-                    "options": {
-                        "redirect_to": get_app_redirect_url()
-                    }
-                })
-
-                oauth_url = getattr(
-                    oauth_response,
-                    "url",
-                    None
+        try:
+            oauth_response = supabase.auth.sign_in_with_oauth({
+                "provider": "google",
+                "options": {
+                    "redirect_to": get_app_redirect_url()
+                }
+            })
+            oauth_url = getattr(oauth_response, "url", None)
+            if oauth_url:
+                st.link_button(
+                    "Continue with Google",
+                    oauth_url,
+                    use_container_width=True
                 )
-
-                if oauth_url:
-
-                    st.session_state["google_oauth_url"] = oauth_url
-
-                else:
-
-                    st.error(
-                        "Google sign-in URL was not returned."
-                    )
-
-            except Exception as oauth_error:
-
-                st.error(
-                    f"Could not start Google sign-in: {oauth_error}"
+            else:
+                st.warning(
+                    "Google sign-in URL was not returned. Check that Google "
+                    "OAuth is enabled in your Supabase project."
                 )
-
-        # Display the generated URL without generating another one.
-        oauth_url = st.session_state.get("google_oauth_url")
-
-        if oauth_url:
-
-            st.link_button(
-                "Continue to Google",
-                oauth_url,
-                use_container_width=True
-            )
+        except Exception as oauth_error:
+            st.error(f"Could not start Google sign-in: {oauth_error}")
 
         st.divider()
-
         st.markdown("#### Or sign in with email")
 
         with st.form("login_form"):
-
-            email = st.text_input(
-                "Email address",
-                key="login_email"
-            )
-
+            email = st.text_input("Email address", key="login_email")
             password = st.text_input(
                 "Password",
                 type="password",
                 key="login_password"
             )
-
             login_button = st.form_submit_button(
                 "Login",
                 use_container_width=True
             )
 
         if login_button:
-
             if not email.strip() or not password:
-
-                st.warning(
-                    "Please enter both your email and password."
-                )
-
+                st.warning("Please enter both your email address and password.")
             else:
-
                 try:
-
                     login_response = supabase.auth.sign_in_with_password({
                         "email": email.strip(),
                         "password": password
                     })
-
                     if save_auth_session(login_response):
-
                         st.success("Login successful!")
-
                         st.rerun()
-
                     else:
-
-                        st.error(
-                            "Login did not return a valid session."
-                        )
-
+                        st.error("Login did not return a valid session.")
                 except Exception as login_error:
-
-                    st.error(
-                        f"Login failed: {login_error}"
-                    )
-
-    # -----------------------------------------------------
-    # SIGN UP
-    # -----------------------------------------------------
+                    st.error(f"Login failed: {login_error}")
 
     with signup_tab:
-
         st.markdown("#### Create your EduPath account")
 
         with st.form("signup_form"):
-
-            name = st.text_input(
-                "Full name",
-                key="signup_name"
-            )
-
+            name = st.text_input("Full name", key="signup_name")
             signup_email = st.text_input(
                 "Email address",
                 key="signup_email"
             )
-
             signup_password = st.text_input(
                 "Create password",
                 type="password",
                 key="signup_password"
             )
-
             confirm_password = st.text_input(
                 "Confirm password",
                 type="password",
                 key="confirm_signup_password"
             )
-
             signup_button = st.form_submit_button(
                 "Create Account",
                 use_container_width=True
             )
 
         if signup_button:
-
             if not name.strip() or not signup_email.strip():
-
-                st.warning(
-                    "Please fill in your name and email address."
-                )
-
+                st.warning("Please fill in your name and email address.")
             elif len(signup_password) < 8:
-
-                st.warning(
-                    "Password must contain at least 8 characters."
-                )
-
+                st.warning("Password must contain at least 8 characters.")
             elif signup_password != confirm_password:
-
                 st.error("Passwords do not match.")
-
             else:
-
                 try:
-
                     signup_response = supabase.auth.sign_up({
                         "email": signup_email.strip(),
                         "password": signup_password,
@@ -922,61 +668,17 @@ if not st.session_state.get("auth_user"):
                     })
 
                     if save_auth_session(signup_response):
-
-                        st.success(
-                            "Account created successfully!"
-                        )
-
+                        st.success("Account created successfully!")
                         st.rerun()
-
                     else:
-
                         st.success(
-                            "Account created. Please verify your email "
-                            "and then log in."
+                            "Account created. Please check your email to "
+                            "verify your address, then return here to log in."
                         )
-
                 except Exception as signup_error:
-
-                    st.error(
-                        f"Sign up failed: {signup_error}"
-                    )
+                    st.error(f"Sign up failed: {signup_error}")
 
     st.stop()
-
-
-# =========================================================
-# USER SESSION AND STORAGE CONFIGURATION
-# =========================================================
-
-auth_user = st.session_state.get("auth_user")
-
-if isinstance(auth_user, dict):
-    current_user_id = auth_user.get("id")
-else:
-    current_user_id = getattr(auth_user, "id", None)
-
-if not current_user_id:
-    st.error("Unable to identify the logged-in user.")
-    st.stop()
-
-previous_user_id = st.session_state.get(
-    "_edupath_active_user_id"
-)
-
-if previous_user_id != str(current_user_id):
-
-    for key, value in DEFAULT_STATE.items():
-        st.session_state[key] = copy.deepcopy(value)
-
-    st.session_state["_edupath_active_user_id"] = str(
-        current_user_id
-    )
-
-configure_storage(supabase, current_user_id)
-
-if not st.session_state.saved_results_loaded:
-    load_saved_results_into_session()
 
 
 # =========================================================
@@ -1044,8 +746,6 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-
-
 # =========================================================
 # LEARNER PROFILE
 # =========================================================
@@ -1077,8 +777,9 @@ if page == "Learner Profile":
             value=profile.get("career_goal", ""),
             placeholder=(
                 "Example: Get a Product Management internship"
-            ) 
+            )
         )
+
         target_role = st.text_input(
             "Target role",
             value=profile.get("target_role", ""),
