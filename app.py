@@ -577,8 +577,6 @@ if not st.session_state.get("auth_user"):
                 }
             })
             oauth_url = getattr(oauth_response, "url", None)
-            st.write("OAuth redirect:", get_app_redirect_url())
-            st.write("Current app URL:", st.context.url)
             if oauth_url:
                 st.link_button(
                     "Continue with Google",
